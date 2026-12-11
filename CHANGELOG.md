@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.2 — 2026-12-11
+
+- Use existing system Python 3.12 x64 and download dependencies on first launch.
+- Remove bundled Python, installer, wheelhouse and the local-Python installation path.
+- Retain the complete six-spectrum project, embedded FIDs, relative JDF backups,
+  Polish instructions and single-file launch/setup.
+
 ## 0.1.1 — 2026-12-11
 
 - Separate baseline-mask source from destination selection; copy the same masks

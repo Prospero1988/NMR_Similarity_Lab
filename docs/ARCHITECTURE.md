@@ -19,7 +19,7 @@ read-only references; their existing uncommitted changes were not edited.
 | gui.py | Qt workstation, background jobs, transaction guards and result invalidation |
 | figures.py, reports.py | Independent publication rendering and traceable scientific exports |
 | startup.py | Relative deployment project and installation-local INI settings |
-| tools/bootstrap.ps1 | Local environment discovery, signature/hash check and offline wheel installation |
+| tools/bootstrap.ps1 | Existing system Python discovery, local venv and Internet dependency installation |
 | tools/build_deployment.py | Private deployment copy, authentic relative JDF backups and RAR manifest |
 | tools/verify_deployment.py | Relocation, embedded-data and GUI verification with external reads denied |
 

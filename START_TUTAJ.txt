@@ -1,12 +1,14 @@
-NMR SIMILARITY LAB 0.1.1 — WINDOWS x64
+NMR SIMILARITY LAB 0.1.2 — WINDOWS x64
 
 1. Wypakuj CAŁY folder z archiwum. Nie uruchamiaj programu z wnętrza RAR.
-2. Uruchom Start_NMR_Similarity_Lab.bat i poczekaj na przygotowanie środowiska.
+2. W systemie musi być Python 3.12 x64. Uruchom Start_NMR_Similarity_Lab.bat.
+   Pierwszy start pobierze biblioteki z Internetu do lokalnego środowiska .venv.
 3. Otworzy się gotowy projekt RD-1355 vs RD-838: po trzy próbki WATERGATE.
 4. Kliknij Oblicz A–D, aby przeliczyć porównanie.
 5. Pełna instrukcja po polsku: INSTRUKCJA_PL.html lub Pomoc → Instrukcja.
 
-Paczka zawiera biblioteki i podpisany instalator Python do przygotowania offline.
+Paczka nie zawiera Pythona ani bibliotek. Korzysta z systemowego Pythona;
+biblioteki pobiera przy pierwszym uruchomieniu. Kolejne starty używają gotowego .venv.
 Projekt .nsl ma osadzone FID-y i widma. data/watergate zawiera dodatkową kopię JDF.
 Pierwotne pliki na dysku sieciowym nie są potrzebne do pracy.
 

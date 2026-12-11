@@ -1,17 +1,16 @@
 # NMR Similarity Lab
 
 Windows desktop workstation for processing and diagnostic comparison of conventional
-complex JEOL 1D NMR FIDs. Version **0.1.1**. Polish and English interface; scientific
+complex JEOL 1D NMR FIDs. Version **0.1.2**. Polish and English interface; scientific
 reports in English. Standalone: DOSY Lab and qNMR Lab are not required at runtime.
 
 ## Uruchomienie
 
-Uruchom **Start_NMR_Similarity_Lab.bat**. Ten jeden plik przygotowuje lokalnego
-Pythona 3.12 x64, jeśli jest potrzebny, instaluje przypięte biblioteki w `.venv`
-i uruchamia aplikację. Paczka deploymentowa zawiera instalator i biblioteki
-do przygotowania offline. Sam checkout Git bez tych zasobów wymaga Internetu. Instalator
-Pythona jest sprawdzany podpisem Python Software Foundation. Systemowy Python
-nie jest zastępowany. Kolejne uruchomienia działają z przygotowanego środowiska.
+Uruchom **Start_NMR_Similarity_Lab.bat**. Ten jeden plik znajduje istniejącego
+systemowego Pythona 3.12 x64, tworzy lokalne `.venv`, pobiera przypięte biblioteki
+z Internetu i uruchamia aplikację. Pierwsze przygotowanie wymaga Internetu;
+kolejne uruchomienia korzystają z gotowego środowiska. Paczka nie zawiera
+Pythona, jego instalatora ani bibliotek offline. Nie zmienia bibliotek systemowego Pythona.
 
 W paczce deploymentowej automatycznie otwiera się projekt sześciu widm WATERGATE,
 z osadzonymi FID-ami oraz lokalną kopią JDF. Nie wymaga pierwotnego dysku sieciowego.

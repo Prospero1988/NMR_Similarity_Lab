@@ -2,7 +2,6 @@
     [ValidateSet('pl','en')][string]$Language = 'pl',
     [switch]$PrepareOnly,
     [switch]$CheckOnly,
-    [switch]$InstallLocalPython,
     [Parameter(ValueFromRemainingArguments=$true)][string[]]$AppArgs
 )
 $ErrorActionPreference = 'Stop'
@@ -12,7 +11,6 @@ if ($PSBoundParameters.ContainsKey('Language')) { $env:NSL_LANGUAGE = $Language 
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $environmentPython = Join-Path $projectRoot '.venv\Scripts\python.exe'
 $requirementsPath = Join-Path $projectRoot 'requirements-lock.txt'
-$wheelhousePath = Join-Path $projectRoot 'wheelhouse'
 $stampPath = Join-Path $projectRoot '.venv\nsl-environment.sha256'
 $lockPath = Join-Path $projectRoot '.bootstrap.lock'
 $shaAlgorithm = [System.Security.Cryptography.SHA256]::Create()
@@ -26,8 +24,6 @@ function Test-CompatiblePython([string]$candidate) {
 }
 
 function Find-CompatiblePython {
-    $localRuntime = Join-Path $projectRoot '.runtime\Python312\python.exe'
-    if (Test-CompatiblePython $localRuntime) { return $localRuntime }
     $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
     if ($launcher) {
         try {
@@ -42,31 +38,6 @@ function Find-CompatiblePython {
     return $null
 }
 
-function Install-LocalRuntime {
-    $runtimeRoot = Join-Path $projectRoot '.runtime'
-    New-Item -ItemType Directory -Path $runtimeRoot -Force | Out-Null
-    $installer = Join-Path $projectRoot 'installers\python-3.12.10-amd64.exe'
-    if (-not (Test-Path -LiteralPath $installer)) {
-        $installer = Join-Path $runtimeRoot 'python-3.12.10-amd64.exe'
-        Write-Host (Text 'Pobieranie oficjalnego Pythona 3.12.10 do folderu aplikacji...' 'Downloading official Python 3.12.10 into this project only...')
-        Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe' -OutFile $installer -UseBasicParsing
-    } else {
-        Write-Host (Text 'Przygotowanie Pythona z instalatora dołączonego do paczki...' 'Preparing Python from the bundled installer...')
-    }
-    $installerHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
-    if ($installerHash -ne '67B5635E80EA51072B87941312D00EC8927C4DB9BA18938F7AD2D27B328B95FB') {
-        throw (Text 'Niepoprawna suma SHA256 instalatora Pythona.' 'Python installer SHA256 mismatch.')
-    }
-    $signature = Get-AuthenticodeSignature -LiteralPath $installer
-    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
-        throw (Text 'Nie można zweryfikować podpisu instalatora Pythona. Instalator nie został uruchomiony.' 'Official Python installer signature could not be verified. No installer was run.')
-    }
-    $target = Join-Path $runtimeRoot 'Python312'
-    $arguments = '/quiet InstallAllUsers=0 PrependPath=0 Include_launcher=0 Include_test=0 Include_doc=0 Shortcuts=0 AssociateFiles=0 Include_pip=1 TargetDir="' + $target + '"'
-    $process = Start-Process -FilePath $installer -ArgumentList $arguments -PassThru -Wait -WindowStyle Hidden
-    if ($process.ExitCode -ne 0) { throw (Text "Instalacja Pythona zakończona kodem $($process.ExitCode)." "Local Python installation failed with exit code $($process.ExitCode).") }
-}
-
 $bootstrapLock = $null
 try {
     Set-Location -LiteralPath $projectRoot
@@ -78,9 +49,8 @@ try {
             throw (Text 'Folder .venv jest niezgodny lub uszkodzony. Zmień jego nazwę i uruchom ponownie. Folder nie został usunięty.' 'The existing .venv is incompatible or damaged. Rename that project-local folder and restart. It has not been deleted.')
         }
         $hostPython = Find-CompatiblePython
-        if (-not $hostPython -and $InstallLocalPython) { Install-LocalRuntime; $hostPython = Find-CompatiblePython }
         if (-not $hostPython) {
-            throw (Text 'Wymagany Python 3.12 x64. Uruchom Start_NMR_Similarity_Lab.bat, aby zainstalować podpisaną kopię lokalną.' 'Python 3.12 x64 is required. Run Start_NMR_Similarity_Lab.bat for a signature-verified local runtime.')
+            throw (Text 'Nie znaleziono systemowego Pythona 3.12 x64. Ta paczka korzysta z istniejącego Pythona i nie instaluje dodatkowej kopii.' 'System Python 3.12 x64 was not found. This package uses an existing Python installation and does not install another copy.')
         }
         Write-Host (Text 'Tworzenie środowiska Pythona w folderze aplikacji...' 'Creating a project-local Python environment...')
         & $hostPython -m venv (Join-Path $projectRoot '.venv')
@@ -89,13 +59,8 @@ try {
     $existingStamp = if (Test-Path -LiteralPath $stampPath) { (Get-Content -LiteralPath $stampPath -Raw).Trim() } else { '' }
     if ($existingStamp -ne $environmentHash) {
         if ($CheckOnly) { throw (Text 'Wymagana weryfikacja bibliotek. Uruchom aplikację normalnie.' 'Environment dependency verification is required. Run the launcher normally.') }
-        if (Test-Path -LiteralPath $wheelhousePath) {
-            Write-Host (Text 'Instalacja bibliotek z paczki, bez Internetu...' 'Installing bundled dependencies without Internet access...')
-            & $environmentPython -m pip install --disable-pip-version-check --no-index --find-links $wheelhousePath --only-binary=:all: -r $requirementsPath
-        } else {
-            Write-Host (Text 'Instalacja bibliotek (pierwsze uruchomienie lub zmiana zależności)...' 'Installing pinned dependencies (first launch, or changed dependency lock)...')
-            & $environmentPython -m pip install --disable-pip-version-check --only-binary=:all: --timeout 25 --retries 1 -r $requirementsPath
-        }
+        Write-Host (Text 'Pobieranie i instalacja bibliotek z Internetu (pierwsze uruchomienie lub zmiana zależności)...' 'Downloading and installing dependencies from the Internet (first launch or changed dependencies)...')
+        & $environmentPython -m pip install --disable-pip-version-check --only-binary=:all: --timeout 25 --retries 1 -r $requirementsPath
         if ($LASTEXITCODE -ne 0) { throw (Text 'Instalacja bibliotek nie powiodła się. Sprawdź Internet/proxy i uruchom ponownie. Istniejące biblioteki zachowano.' 'Dependency installation failed. Check network/proxy settings. Existing packages were retained; launch again when connectivity is restored.') }
         & $environmentPython (Join-Path $PSScriptRoot 'verify_environment.py') --language $Language
         if ($LASTEXITCODE -ne 0) { throw (Text 'Weryfikacja bibliotek nie powiodła się. Szczegóły powyżej.' 'Dependency verification failed. See details above.') }

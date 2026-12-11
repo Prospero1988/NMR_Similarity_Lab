@@ -1,8 +1,12 @@
-# Verification status for version 0.1.1
+# Verification status for version 0.1.2
 
 On 2026-12-11, **59 automated tests passed** using the project-local Python 3.12
 environment on Windows x64. Command: `python -m unittest discover -s tests -q`.
-Observed duration for the final pre-deployment run: 15.035 seconds.
+Observed duration for the final pre-deployment run: 14.901 seconds.
+
+This distribution uses existing system Python 3.12 x64. Dependencies are installed
+from the Internet into a fresh local virtual environment on first launch.
+No Python executable/installer, wheelhouse or prebuilt virtual environment is bundled.
 
 Coverage includes metrics against independent NumPy/SciPy calculations; amplitude,
 baseline, noise, broadening and additional signals; positive/negative/sub-grid

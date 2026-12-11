@@ -13,7 +13,7 @@ the reference installations.
 | spectrum_view.py | qNMR qnmr/spectrum_view.py, derived from DOSY | Mouse zoom/pan, display-only wheel gain, ROI selection/splitting and cached phase gestures |
 | phase_window.py and spectrum_settings.py | qNMR | Cached phase editor, pivot invariance and appearance controls |
 | _catalog.py | qNMR | PL/EN text catalogue for reused processing widgets |
-| tools/bootstrap.ps1 | qNMR tools/bootstrap.ps1 | Local runtime discovery/installation, signed installer verification, local venv, dependency check and bootstrap lock; NSL entry point |
+| tools/bootstrap.ps1 | qNMR tools/bootstrap.ps1 | Existing system Python discovery, local venv, dependency check and bootstrap lock; NSL entry point; no Python installer or offline wheels |
 | figures.py and reports.py | qNMR report_figures.py and report_format.py conventions | Independent white Figure/Agg canvas, scientific numeric formatting and reporting separation adapted to the comparison data model |
 
 Libraries retain their distributed licences. PySide6/Qt has LGPL/GPL/commercial

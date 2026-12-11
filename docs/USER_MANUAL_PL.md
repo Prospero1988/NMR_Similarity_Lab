@@ -1,17 +1,17 @@
 # NMR Similarity Lab — instrukcja
 
-Wersja 0.1.1. Instrukcja obejmuje uruchomienie paczki deploymentowej Windows x64,
+Wersja 0.1.2. Instrukcja obejmuje uruchomienie paczki deploymentowej Windows x64,
 projekt sześciu widm WATERGATE oraz własne analizy.
 
 ## Pierwsze uruchomienie paczki RAR
 
 1. Wypakuj CAŁĄ zawartość RAR do własnego folderu na komputerze. Nie uruchamiaj
    programu bezpośrednio z okna archiwizera. Zachowaj strukturę podfolderów.
-2. Uruchom `Start_NMR_Similarity_Lab.bat`. To jedyny plik startowy: przygotowuje
-   lokalne środowisko, sprawdza biblioteki i otwiera program.
-3. Poczekaj na zakończenie pierwszej instalacji. Paczka zawiera biblioteki
-   w `wheelhouse` oraz podpisany instalator Python w `installers`; standardowe
-   przygotowanie z tej paczki nie wymaga pobierania bibliotek z Internetu.
+2. Korzystając z już zainstalowanego w systemie Pythona 3.12 x64, uruchom
+   `Start_NMR_Similarity_Lab.bat`. To jedyny plik startowy: tworzy lokalne
+   środowisko `.venv`, sprawdza biblioteki i otwiera program.
+3. Poczekaj na zakończenie pierwszej instalacji. Biblioteki pobiorą się
+   z Internetu. Paczka nie zawiera kopii Pythona, instalatora ani bibliotek offline.
 4. Automatycznie otworzy się `projects/RD-1355vsRD-838.nsl`. Jeśli masz otwarty
    inny projekt, użyj **Otwórz** i wybierz ten plik z podfolderu `projects`.
 5. Sprawdź drzewo: RD-1355 ma P01, P02, P03, a RD-838 ma P01, P02, P03.
@@ -30,9 +30,9 @@ ppm. Istniejące maski bazy ze źródłowego widma RD-1355 P01 zastosowano jedna
 we wszystkich sześciu widmach; samą krzywą bazy dopasowano oddzielnie. Jest to stan
 roboczy do przeglądu przez analityka, nie automatycznie zwalidowany wynik laboratoryjny.
 
-Program przeznaczony jest dla Windows 10/11 x64. Foldery `wheelhouse` i `installers`
-zostaw w paczce, jeśli chcesz przygotować środowisko na kolejnym komputerze bez
-pobierania plików. Nie kopiuj samego pliku BAT. Wyniki zapisuj w `reports`, a własne
+Program przeznaczony jest dla Windows 10/11 x64 z systemowym Pythonem 3.12 x64.
+Internet jest potrzebny do pierwszego pobrania bibliotek, a następnie tylko po
+zmianie zależności. Nie kopiuj samego pliku BAT. Wyniki zapisuj w `reports`, a własne
 warianty projektu przez **Projekt → Zapisz jako**. Ustawienia paczki są lokalne,
 w `settings.ini`; nie wymagają konfiguracji poprzedniej instalacji.
 
@@ -49,7 +49,7 @@ w `settings.ini`; nie wymagają konfiguracji poprzedniej instalacji.
 ## Start i projekt
 
 Uruchom `Start_NMR_Similarity_Lab.bat`. Pierwszy start przygotowuje środowisko
-w katalogu aplikacji; paczka offline dostarcza potrzebne pliki. Kolejny start
+w katalogu aplikacji, pobierając biblioteki z Internetu. Kolejny start
 otwiera ostatni lokalny projekt lub projekt dołączony do paczki. **Nowy** tworzy
 pusty projekt, **Otwórz** wczytuje `.nsl`, **Zapisz** zachowuje FID, widma,
 parametry i konfigurację. **Projekt → Zapisz jako** zapisuje oddzielną kopię.
@@ -221,7 +221,8 @@ Do kontynuowania analizy nie trzeba odtwarzać katalogów sieciowych z laborator
 Jeśli przenosisz folder już używanej aplikacji, wirtualne środowisko `.venv`
 może wskazywać poprzedniego Pythona; preferuj świeże wypakowanie RAR i skopiowanie
 swoich projektów. Zmiana nazwy istniejącego `.venv` pozwala przygotować nowe
-środowisko, a program nie usuwa automatycznie starych folderów.
+środowisko, a program nie usuwa automatycznie starych folderów. Python nie jest
+instalowany przez program: wykorzystywana jest istniejąca instalacja systemowa.
 
 ## Typowe sytuacje
 

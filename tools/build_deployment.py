@@ -1,6 +1,6 @@
 """Build a private, self-contained Windows deployment without changing input data.
 
-Prepare .build-cache/wheelhouse and the official signed Python installer first.
+System Python is used at installation; dependencies are downloaded on first launch.
 The .nsl project embeds all arrays; authentic JDF backups use relative paths.
 No laboratory data are added to the source repository or uploaded anywhere.
 """
@@ -20,8 +20,6 @@ from nsl.analysis import analyze
 from nsl.reports import export_csv,export_xlsx
 from tools.render_manual import render_manual
 
-INSTALLER_SHA256='67b5635e80ea51072b87941312d00ec8927c4db9ba18938f7ad2d27b328b95fb'
-
 def sha256(path):
     h=hashlib.sha256()
     with Path(path).open('rb') as f:
@@ -36,14 +34,6 @@ def write_manifest(root):
 
 def make_stage(project_file,output=None):
     repo=Path(__file__).resolve().parents[1];project_file=Path(project_file).resolve();original_hash=sha256(project_file)
-    cache=repo/'.build-cache';installer=cache/'python-3.12.10-amd64.exe';wheels=cache/'wheelhouse'
-    if not installer.is_file() or sha256(installer)!=INSTALLER_SHA256:raise ValueError('Missing or incorrect official Python installer.')
-    from packaging.utils import parse_wheel_filename,canonicalize_name
-    found={str(parse_wheel_filename(p.name)[0]):str(parse_wheel_filename(p.name)[1]) for p in wheels.glob('*.whl')}
-    for line in (repo/'requirements-lock.txt').read_text(encoding='utf-8-sig').splitlines():
-        if not line or line.startswith('#'):continue
-        name,version=line.split('==')
-        if found.get(canonicalize_name(name))!=version:raise ValueError('Missing pinned offline wheel: '+line)
     project=load_project(project_file)
     counts=Counter(next(g.name for g in project.groups if g.id==s.group_id) for s in project.spectra)
     if counts!={'RD-1355':3,'RD-838':3}:raise ValueError('The requested deployment must contain RD-1355 and RD-838, three preparations each.')
@@ -58,12 +48,13 @@ def make_stage(project_file,output=None):
     for name in ('Start_NMR_Similarity_Lab.bat','START_TUTAJ.txt','README.md','CHANGELOG.md','LICENSE','THIRD_PARTY.md',
                  'requirements.txt','requirements-lock.txt','pyproject.toml'):
         shutil.copy2(repo/name,stage/name)
-    for name in ('projects','data/watergate','reports','installers'): (stage/name).mkdir(parents=True,exist_ok=True)
-    shutil.copytree(wheels,stage/'wheelhouse');shutil.copy2(installer,stage/'installers'/installer.name)
+    for name in ('projects','data/watergate','reports'): (stage/name).mkdir(parents=True,exist_ok=True)
     render_manual(stage/'docs/USER_MANUAL_PL.md',stage/'INSTRUKCJA_PL.html')
     baseline_options=dict(source.options);baseline_id=source.id;identities=[]
     for s in project.spectra:
-        original=Path(s.metadata['source_path']);target=stage/'data/watergate'/original.name
+        original=Path(s.metadata['source_path'])
+        if not original.is_absolute():original=(project_file.parent/original).resolve()
+        target=stage/'data/watergate'/original.name
         if target.exists():raise ValueError('Duplicate source file name in package.')
         before=sha256(original)
         if before!=s.metadata['source_sha256']:raise ValueError('Source file checksum no longer matches project: '+original.name)
@@ -87,7 +78,7 @@ def make_stage(project_file,output=None):
     if any('error' in mode for mode in result.modes.values()):raise ValueError('A comparison mode is unavailable in the deployment project.')
     export_csv(stage/'reports/initial_metrics.csv',project,result);export_xlsx(stage/'reports/initial_results.xlsx',project,result)
     (stage/'deployment.json').write_text(json.dumps(dict(version=__version__,default_project='projects/RD-1355vsRD-838.nsl',platform='Windows x64',
-        embedded_project_data=True,offline_dependencies=True),indent=2),encoding='utf-8')
+        embedded_project_data=True,dependency_installation='internet_on_first_start',system_python='3.12 x64',bundled_dependencies=False),indent=2),encoding='utf-8')
     (stage/'PROJECT_CONTENTS.json').write_text(json.dumps(dict(version=__version__,prepared_at=now(),groups=counts,
         original_project_sha256=original_hash,portable_project_sha256=sha256(packaged),baseline_source_id=baseline_id,
         spectra=identities,comparison_modes=list(result.modes),comparison_rows=len(result.rows)),ensure_ascii=False,indent=2),encoding='utf-8')
