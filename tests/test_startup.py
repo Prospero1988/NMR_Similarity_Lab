@@ -11,13 +11,14 @@ class StartupTests(unittest.TestCase):
             a=Path(td)/'first';p=self.make_package(a);settings=application_settings(a)
             remember_project(settings,p,a);self.assertEqual(settings.value('last_project'),'projects/example.nsl')
             b=Path(td)/'przeniesiony folder';shutil.copytree(a,b)
-            self.assertEqual(startup_project(application_settings(b),b),b/'projects/example.nsl')
-            self.assertEqual(packaged_default_project(b),b/'projects/example.nsl')
+            # Windows CI may supply an 8.3 TEMP path; startup returns its canonical path.
+            self.assertEqual(startup_project(application_settings(b),b),(b/'projects/example.nsl').resolve())
+            self.assertEqual(packaged_default_project(b),(b/'projects/example.nsl').resolve())
     def test_old_absolute_installation_does_not_override_bundled_project(self):
         with tempfile.TemporaryDirectory() as td:
             a=Path(td)/'first';old=self.make_package(a);b=Path(td)/'second';new=self.make_package(b)
             settings=application_settings(b);settings.setValue('last_project',str(old));settings.sync()
-            self.assertEqual(startup_project(settings,b),new)
+            self.assertEqual(startup_project(settings,b),new.resolve())
     def test_invalid_default_path_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);(root/'deployment.json').write_text(json.dumps({'default_project':'../outside.nsl'}),encoding='utf-8')
