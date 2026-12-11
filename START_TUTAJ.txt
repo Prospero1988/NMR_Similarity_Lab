@@ -1,0 +1,18 @@
+NMR SIMILARITY LAB 0.1.1 — WINDOWS x64
+
+1. Wypakuj CAŁY folder z archiwum. Nie uruchamiaj programu z wnętrza RAR.
+2. Uruchom Start_NMR_Similarity_Lab.bat i poczekaj na przygotowanie środowiska.
+3. Otworzy się gotowy projekt RD-1355 vs RD-838: po trzy próbki WATERGATE.
+4. Kliknij Oblicz A–D, aby przeliczyć porównanie.
+5. Pełna instrukcja po polsku: INSTRUKCJA_PL.html lub Pomoc → Instrukcja.
+
+Paczka zawiera biblioteki i podpisany instalator Python do przygotowania offline.
+Projekt .nsl ma osadzone FID-y i widma. data/watergate zawiera dodatkową kopię JDF.
+Pierwotne pliki na dysku sieciowym nie są potrzebne do pracy.
+
+WSPÓLNA BAZA:
+Zaznacz obszary na jednym widmie → wybierz je w Źródło masek bazy → sprawdź
+stan Odejmij bazę → Zastosuj maski bazy do WSZYSTKICH widm.
+Każda próbka dostaje te same maski; sama krzywa jest dopasowana oddzielnie.
+
+Zapisuj własne warianty projektu przez Projekt → Zapisz jako.

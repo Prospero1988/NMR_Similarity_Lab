@@ -1,0 +1,14 @@
+# Changes
+
+## 0.1.1 — 2026-12-11
+
+- Separate baseline-mask source from destination selection; copy the same masks
+  to all spectra while preserving individual processing and fitting each baseline.
+- Preserve existing destination masks when source masks are empty; batch operations
+  commit atomically, respect the selected group and preserve tree selection.
+- Visible toolbar hover/pressed states, explicit baseline/reference tools, vertical
+  reference cursor with ppm, and full-range restoration on zoom double-click.
+- Portable deployment project with six WATERGATE preparations, embedded FIDs and
+  optional relative JDF backups; installation-local settings/default project.
+- Bundled Python installer and pinned wheelhouse for offline preparation; Polish
+  HTML/Markdown manual and relocation verification tooling.

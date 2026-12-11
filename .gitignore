@@ -1,0 +1,35 @@
+# Local Python environment and caches
+.venv/
+.runtime/
+.build-cache/
+wheelhouse/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.bootstrap.lock
+settings.ini
+deployment.json
+
+# Local laboratory data, projects and reports
+data/
+projects/
+reports/
+validation/local/
+docs/requirements/
+*.jdf
+*.jjh5
+*.nsl
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
