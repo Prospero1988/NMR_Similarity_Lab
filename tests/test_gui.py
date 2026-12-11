@@ -1,5 +1,6 @@
 """Real offscreen Qt interactions, not a claim about every native Windows gesture."""
 import os,unittest,time,tempfile
+from unittest.mock import patch
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from pathlib import Path
 from PySide6 import QtCore as C,QtGui as G,QtWidgets as W
@@ -19,8 +20,12 @@ class GuiTests(unittest.TestCase):
         W.QMessageBox.warning=lambda *args:cls.messages.append(str(args[-1]))
     @classmethod
     def tearDownClass(cls):W.QMessageBox.warning=cls.original_warning
-    def setUp(self):self.w=Window(demo_project());self.w.show();QTest.qWait(20)
-    def tearDown(self):self.w.dirty=False;self.w.close();self.app.processEvents()
+    def setUp(self):
+        self.settings_directory=tempfile.TemporaryDirectory();self.preferences=C.QSettings(str(Path(self.settings_directory.name)/'settings.ini'),C.QSettings.Format.IniFormat)
+        self.settings_patch=patch('nsl.gui.application_settings',return_value=self.preferences);self.settings_patch.start()
+        self.w=Window(demo_project());self.w.show();QTest.qWait(20)
+    def tearDown(self):
+        self.w.dirty=False;self.w.close();self.app.processEvents();self.preferences.sync();self.settings_patch.stop();self.settings_directory.cleanup()
     def wait_jobs(self):
         deadline=time.monotonic()+30
         while self.w._jobs and time.monotonic()<deadline:
@@ -47,6 +52,36 @@ class GuiTests(unittest.TestCase):
     def baseline_source(self,enabled=False):
         s=self.w.selected_spectrum();o={**s.options,'baseline_regions':[[-.4,-.1],[9.1,9.4]],'baseline_degree':2,'baseline_enabled':enabled}
         self.w.apply_processing(o);self.wait_jobs();return s
+    def test_baseline_display_defaults_are_clean_after_correction(self):
+        self.baseline_source(enabled=True)
+        self.assertFalse(self.w.show_baseline_regions.isChecked());self.assertFalse(self.w.show_before_baseline.isChecked())
+        self.assertEqual(self.w.baseline_region_items,[]);self.assertEqual(self.w.before_baseline_items,[])
+        self.assertTrue(self.w.show_before_baseline.isEnabled())
+    def test_baseline_display_switches_are_independent_and_preserve_analysis(self):
+        self.baseline_source(enabled=True);self.w.result=analyze(self.w.project);self.w.show_results()
+        result=self.w.result;fingerprint=self.w.project.fingerprint();generation=self.w.generation
+        QTest.mouseClick(self.w.show_baseline_regions,C.Qt.MouseButton.LeftButton)
+        self.assertEqual(len(self.w.baseline_region_items),2);self.assertEqual(self.w.before_baseline_items,[])
+        mask=self.w.baseline_region_items[0];roi=next(iter(self.w.box.split_regions.values()))
+        self.assertNotEqual(mask.lines[0].pen.color(),roi.lines[0].pen.color());self.assertNotEqual(mask.brush.color().rgb(),roi.brush.color().rgb())
+        self.assertEqual(mask.lines[0].pen.style(),C.Qt.PenStyle.DashLine);self.assertEqual(roi.lines[0].pen.style(),C.Qt.PenStyle.SolidLine)
+        QTest.mouseClick(self.w.show_before_baseline,C.Qt.MouseButton.LeftButton)
+        self.assertEqual(len(self.w.before_baseline_items),1)
+        _,before=self.w.before_baseline_items[0].getOriginalDataset()
+        self.assertTrue((before==self.w.selected_spectrum().arrays['phased'][0].real).all())
+        QTest.mouseClick(self.w.show_baseline_regions,C.Qt.MouseButton.LeftButton)
+        self.assertEqual(self.w.baseline_region_items,[]);self.assertEqual(len(self.w.before_baseline_items),1)
+        other=Window(demo_project())
+        try:self.assertFalse(other.show_baseline_regions.isChecked());self.assertTrue(other.show_before_baseline.isChecked())
+        finally:other.dirty=False;other.close()
+        QTest.mouseClick(self.w.show_before_baseline,C.Qt.MouseButton.LeftButton)
+        self.assertEqual(self.w.before_baseline_items,[]);self.assertIs(self.w.result,result)
+        self.assertEqual(self.w.project.fingerprint(),fingerprint);self.assertEqual(self.w.generation,generation);self.assertFalse(self.w._jobs)
+    def test_baseline_selection_reveals_masks_but_manual_hide_still_works(self):
+        self.baseline_source();QTest.mouseClick(self.w.baseline_select,C.Qt.MouseButton.LeftButton)
+        self.assertTrue(self.w.show_baseline_regions.isChecked());self.assertEqual(len(self.w.baseline_region_items),2)
+        QTest.mouseClick(self.w.show_baseline_regions,C.Qt.MouseButton.LeftButton);self.w.draw()
+        self.assertEqual(self.w.box.mode,'baseline');self.assertFalse(self.w.show_baseline_regions.isChecked());self.assertEqual(self.w.baseline_region_items,[])
     def test_baseline_apply_all_preserves_individual_processing_and_fits_each_spectrum(self):
         source=self.baseline_source(enabled=True)
         # Importing/preparing spectra with individual phases and references must

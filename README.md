@@ -1,7 +1,7 @@
 # NMR Similarity Lab
 
 Windows desktop workstation for processing and diagnostic comparison of conventional
-complex JEOL 1D NMR FIDs. Version **0.1.2**. Polish and English interface; scientific
+complex JEOL 1D NMR FIDs. Version **0.1.3**. Polish and English interface; scientific
 reports in English. Standalone: DOSY Lab and qNMR Lab are not required at runtime.
 
 ## Uruchomienie

@@ -1,6 +1,6 @@
 # NMR Similarity Lab — instrukcja
 
-Wersja 0.1.2. Instrukcja obejmuje uruchomienie paczki deploymentowej Windows x64,
+Wersja 0.1.3. Instrukcja obejmuje uruchomienie paczki deploymentowej Windows x64,
 projekt sześciu widm WATERGATE oraz własne analizy.
 
 ## Pierwsze uruchomienie paczki RAR
@@ -93,6 +93,22 @@ gdy podgląd jest poprawnie dopasowany. Zaznaczenie **Odejmij bazę**
 zatwierdza odejmowanie wielomianu. Domyślny stopień to 5; samo ustawienie stopnia
 nie uruchamia korekcji. Maski zatwierdzonej bazy nie mogą przecinać aktywnych ROI.
 Zachowany jest podgląd widma przed odjęciem bazy.
+
+Nad wykresem, w wierszu **Wyświetlanie**, są dwa niezależne przełączniki:
+
+- **Pokaż obszary bazy** — pokazuje lub ukrywa fioletowe maski z przerywanymi
+   granicami. ROI mają błękitne wypełnienie i ciągłe granice, a wykluczenia są czerwone.
+- **Widmo przed korekcją bazy** — włącza lub wyłącza dodatkowy przerywany przebieg
+   wybranego widma przed odjęciem bazy. Jest dostępny po zastosowaniu korekcji
+   w widoku **Widma przetworzone**.
+
+Oba podglądy są domyślnie wyłączone, a wybór jest zapamiętywany w ustawieniach
+aplikacji. Włączenie narzędzia **Zaznacz bazę [B]** pokazuje maski, aby ułatwić
+ich wybieranie; możesz je ponownie ukryć przełącznikiem. Po ustaleniu korekcji
+wyłącz widoczność masek, aby pozostawić czytelne widmo. Ukrywanie masek lub
+widma sprzed korekcji nie usuwa masek, nie wyłącza odejmowania i nie zmienia
+wyników analizy. Przełącznik **Odejmij bazę** w panelu Przetwarzanie nadal steruje
+samą korekcją, a nie jej widocznością.
 
 Model ogona rozpuszczalnika pochodzi z presaturacji w DOSY. Jest wyłączony.
 Przed włączeniem oceń jego przydatność dla WATERGATE i wskaż środek rozpuszczalnika

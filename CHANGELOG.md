@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.3 — 2026-12-11
+
+- Distinct purple/dashed baseline masks, cyan/solid ROI and red exclusion regions.
+- Independent display switches for baseline masks and the pre-correction spectrum,
+  both off by default, with remembered preferences. Baseline selection reveals
+  masks; visibility never changes correction settings or numerical results.
+
 ## 0.1.2 — 2026-12-11
 
 - Use existing system Python 3.12 x64 and download dependencies on first launch.

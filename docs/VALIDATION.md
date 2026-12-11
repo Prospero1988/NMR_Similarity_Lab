@@ -1,8 +1,8 @@
-# Verification status for version 0.1.2
+# Verification status for version 0.1.3
 
-On 2026-12-11, **59 automated tests passed** using the project-local Python 3.12
+On 2026-12-11, **62 automated tests passed** using the project-local Python 3.12
 environment on Windows x64. Command: `python -m unittest discover -s tests -q`.
-Observed duration for the final pre-deployment run: 14.901 seconds.
+Observed duration for the final pre-deployment run: 18.063 seconds.
 
 This distribution uses existing system Python 3.12 x64. Dependencies are installed
 from the Internet into a fresh local virtual environment on first launch.
@@ -21,6 +21,11 @@ selected destinations, the highlighted group, all six spectra, preservation of
 phase/referencing and other processing, empty-mask protection, independent fits,
 undo and failure without partial commits. Startup tests check relative example
 paths, local settings and a moved installation.
+
+Baseline display tests cover independent visibility switches, clean defaults,
+persisted preferences, distinct mask/ROI colors and line styles, automatic mask
+visibility on entering selection mode and manual hiding in that mode. Switching
+these overlays preserves the project fingerprint, analysis results and job state.
 
 Real-data staging loads the saved six-spectrum WATERGATE project, preserves its
 analyst-entered phase/referencing, copies its existing masks/settings to all six

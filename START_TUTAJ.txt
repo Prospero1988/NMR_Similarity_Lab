@@ -1,4 +1,4 @@
-NMR SIMILARITY LAB 0.1.2 — WINDOWS x64
+NMR SIMILARITY LAB 0.1.3 — WINDOWS x64
 
 1. Wypakuj CAŁY folder z archiwum. Nie uruchamiaj programu z wnętrza RAR.
 2. W systemie musi być Python 3.12 x64. Uruchom Start_NMR_Similarity_Lab.bat.
@@ -16,5 +16,10 @@ WSPÓLNA BAZA:
 Zaznacz obszary na jednym widmie → wybierz je w Źródło masek bazy → sprawdź
 stan Odejmij bazę → Zastosuj maski bazy do WSZYSTKICH widm.
 Każda próbka dostaje te same maski; sama krzywa jest dopasowana oddzielnie.
+
+WIDOCZNOŚĆ:
+Nad wykresem: Pokaż obszary bazy oraz Widmo przed korekcją bazy.
+Fioletowe maski bazy i błękitne ROI mają różne kolory i obramowania.
+Oba dodatkowe podglądy są domyślnie wyłączone; ukrywanie nie wyłącza korekcji.
 
 Zapisuj własne warianty projektu przez Projekt → Zapisz jako.

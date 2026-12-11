@@ -4,6 +4,10 @@ from PySide6 import QtCore
 from shiboken6 import isValid
 import pyqtgraph as pg
 
+ROI_COLOR=(103,232,249)
+BASELINE_COLOR=(192,132,252)
+EXCLUSION_COLOR=(255,100,100)
+
 class SpectrumBox(pg.ViewBox):
     mouse_help = 'Przeciągnięcie: zoom zakresu / aktywne narzędzie · Rolka: wysokość widma · Środkowy przycisk: przesuwanie · F11: tryb okna'
     selected = QtCore.Signal(float, float)
@@ -54,7 +58,7 @@ class SpectrumBox(pg.ViewBox):
         item = self.selection_preview
         if item.parentItem() is not self.childGroup:
             self.addItem(item, ignoreBounds=True)
-        color = {'roi':(103,232,249), 'baseline':(96,165,250), 'zoom':(250,204,21), 'split':(244,114,182)}[kind]
+        color = {'roi':ROI_COLOR, 'baseline':BASELINE_COLOR, 'zoom':(250,204,21), 'split':(244,114,182)}[kind]
         item.setBrush(pg.mkBrush(*color,32))
         for line in item.lines:line.setPen(pg.mkPen(color,width=1.5))
         item.setRegion((start,end))

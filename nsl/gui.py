@@ -12,7 +12,7 @@ from .i18n import tr,set_language,language
 from .models import Project,Group,Spectrum,ROI,import_spectrum,now
 from .processing import process_fids,default_options,starting_phase0
 from .jeol import RawData
-from .spectrum_view import SpectrumBox
+from .spectrum_view import SpectrumBox,ROI_COLOR,BASELINE_COLOR,EXCLUSION_COLOR
 from .phase_window import PhaseWindow
 from .spectrum_settings import SpectrumAppearance
 from .analysis import analyze,local_similarity,multivariate
@@ -187,6 +187,14 @@ class Window(W.QMainWindow):
         self.baseline_select=button(tr('Select baseline [B]','Zaznacz bazę [B]'),lambda checked:self.activate_plot_tool('baseline',checked),tools_row);self.baseline_select.setCheckable(True)
         self.reference_select=button(tr('Pick reference on spectrum','Wskaż odniesienie na widmie'),lambda checked:self.activate_plot_tool('reference',checked),tools_row);self.reference_select.setCheckable(True)
         tools_row.addWidget(W.QLabel(tr('Target ppm','Cel [ppm]')));self.reference_target=spin(0,-100,100);self.reference_target.setToolTip(tr('Set 0.000 ppm for a confirmed TSP signal, then click that signal.','Dla potwierdzonego sygnału TSP ustaw 0,000 ppm, a następnie kliknij ten sygnał.'));tools_row.addWidget(self.reference_target);tools_row.addStretch()
+        display_row=W.QHBoxLayout();ov.addLayout(display_row);display_row.addWidget(W.QLabel(tr('Display:','Wyświetlanie:')))
+        self.show_baseline_regions=W.QCheckBox(tr('Show baseline masks','Pokaż obszary bazy'));self.show_baseline_regions.setStyleSheet('QCheckBox { color:#c084fc; }')
+        self.show_baseline_regions.setChecked(self.settings.value('display/show_baseline_regions',False,type=bool))
+        self.show_baseline_regions.setToolTip(tr('Show or hide purple masks only; the baseline correction remains applied.','Pokazuje lub ukrywa fioletowe maski; korekcja bazy pozostaje zastosowana.'));display_row.addWidget(self.show_baseline_regions)
+        self.show_before_baseline=W.QCheckBox(tr('Spectrum before baseline correction','Widmo przed korekcją bazy'))
+        self.show_before_baseline.setChecked(self.settings.value('display/show_before_baseline',False,type=bool))
+        self.show_before_baseline.setToolTip(tr('Overlay the selected spectrum before subtraction in the Processed spectra view.','Nakłada wybrane widmo przed odjęciem bazy w widoku Widma przetworzone.'));display_row.addWidget(self.show_before_baseline);display_row.addStretch()
+        self.show_baseline_regions.toggled.connect(self.baseline_display_changed);self.show_before_baseline.toggled.connect(self.baseline_display_changed)
         self.tool_hint=W.QLabel();self.tool_hint.setWordWrap(True);ov.addWidget(self.tool_hint)
         self.box=SpectrumBox();self.plot=pg.PlotWidget(viewBox=self.box,background='#0c1420');self.box.bind_selection_feedback(self.plot);self.plot.invertX(True);self.plot.setLabel('bottom','δ ¹H',units='ppm');self.plot.setLabel('left',tr('Intensity','Intensywność'));self.plot.showGrid(x=True,y=True,alpha=.12);self.plot.addLegend(offset=(10,10));ov.addWidget(self.plot,1)
         self.residual_plot=pg.PlotWidget(background='#0c1420');self.residual_plot.setMaximumHeight(145);self.residual_plot.setXLink(self.plot);self.residual_plot.invertX(True);self.residual_plot.setLabel('left','y − x');ov.addWidget(self.residual_plot);self.residual_plot.hide()
@@ -590,9 +598,15 @@ class Window(W.QMainWindow):
         self.center.setCurrentIndex(0);self.plot.setFocus()
 
     def set_tool(self):
-        self.box.mode=self.tool.currentData();self.box.hide_selection_preview()
+        previous=self.box.mode;self.box.mode=self.tool.currentData();self.box.hide_selection_preview()
+        if self.box.mode=='baseline' and previous!='baseline':self.show_baseline_regions.setChecked(True)
         if self.box.mode in ('baseline','reference'):
             self.view.setCurrentIndex(self.view.findData('processed'))
+        self.draw()
+
+    def baseline_display_changed(self):
+        self.settings.setValue('display/show_baseline_regions',self.show_baseline_regions.isChecked())
+        self.settings.setValue('display/show_before_baseline',self.show_before_baseline.isChecked());self.settings.sync()
         self.draw()
 
     def sync_plot_tools(self):
@@ -776,15 +790,18 @@ class Window(W.QMainWindow):
     def plot_line(self,x,y,label,color,mask=None,segments=None,offset=0.,dashed=False):
         mask=np.ones(len(x),bool) if mask is None else mask
         segments=np.zeros(len(x),int) if segments is None else segments
-        first=True;color=G.QColor(color);color.setAlphaF(self.display_alpha.value())
+        first=True;curves=[];color=G.QColor(color);color.setAlphaF(self.display_alpha.value())
         for seg in np.unique(segments[mask]):
             for index in runs(mask&(segments==seg)):
                 curve=self.plot.plot(x[index],y[index]+offset,pen=pg.mkPen(color,width=1.2,style=C.Qt.PenStyle.DashLine if dashed else C.Qt.PenStyle.SolidLine),name=label if first else None)
-                curve.setDownsampling(auto=True,method='peak');curve.setClipToView(True);first=False
+                curve.setDownsampling(auto=True,method='peak');curve.setClipToView(True);first=False;curves.append(curve)
+        return curves
     def draw(self,*_):
         if not hasattr(self,'plot'):return
         self.sync_plot_tools()
         self.plot.clear();self.reference_cursor=None;self.fid_plot.clear();self.residual_plot.clear();self.residual_plot.hide();self.box.split_regions={};view=self.view.currentData();s=self.selected_spectrum();data=self.active_data()
+        self.baseline_region_items=[];self.before_baseline_items=[]
+        self.show_before_baseline.setEnabled(bool(s and s.options['baseline_enabled'] and (data is None or view=='processed')))
         if data is not None and view not in ('processed',):
             values=data['values'];mask=data['mask'];x=self.result.grid;segments=data['segments'];groups=[k for k in values if k.startswith('group:')]
             if self.result.reference in groups:groups=[self.result.reference]+[key for key in groups if key!=self.result.reference]
@@ -823,15 +840,21 @@ class Window(W.QMainWindow):
                 self.plot_line(source.arrays['ppm'],source.arrays['processed'],source.name,source.color)
             if s and s.diagnostics.get('baseline') is not None and not s.options['baseline_enabled']:
                 self.plot_line(s.arrays['ppm'],s.arrays['baseline'][0],'Baseline preview','#facc15')
-            if s and s.options['baseline_enabled']:
-                self.plot_line(s.arrays['ppm'],s.arrays['phased'][0].real,'Before baseline','#8292a8',dashed=True)
+            if s and s.options['baseline_enabled'] and self.show_before_baseline.isChecked():
+                self.before_baseline_items=self.plot_line(s.arrays['ppm'],s.arrays['phased'][0].real,tr('Before baseline correction','Przed korekcją bazy'),'#8292a8',dashed=True)
         if s:
             fid=s.arrays['fid'][0];t=np.arange(len(fid))/s.metadata['x_sweep_Hz'];self.fid_plot.plot(t,fid.real,pen='#67e8f9',name='Real');self.fid_plot.plot(t,fid.imag,pen='#fba66b',name='Imaginary')
-            for low,high in s.options['baseline_regions']:
-                item=pg.LinearRegionItem((low,high),movable=False,brush=pg.mkBrush(96,165,250,25));item.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton);self.plot.addItem(item,ignoreBounds=True)
+            if self.show_baseline_regions.isChecked():
+                for low,high in s.options['baseline_regions']:
+                    item=pg.LinearRegionItem((low,high),movable=False,brush=pg.mkBrush(*BASELINE_COLOR,26),pen=pg.mkPen(BASELINE_COLOR,width=1.2,style=C.Qt.PenStyle.DashLine))
+                    item.setZValue(-5);item.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
+                    for line in item.lines:line.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
+                    self.plot.addItem(item,ignoreBounds=True);self.baseline_region_items.append(item)
         for r in self.project.rois:
             if not r.enabled:continue
-            item=pg.LinearRegionItem((r.low,r.high),movable=self.box.mode=='modify',brush=pg.mkBrush(103,232,249,18) if r.kind=='analysis' else pg.mkBrush(255,100,100,25))
+            color=ROI_COLOR if r.kind=='analysis' else EXCLUSION_COLOR
+            item=pg.LinearRegionItem((r.low,r.high),movable=self.box.mode=='modify',brush=pg.mkBrush(*color,18 if r.kind=='analysis' else 25),pen=pg.mkPen(color,width=1),hoverPen=pg.mkPen(color,width=2))
+            item.setZValue(-10)
             if not item.movable:
                 item.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
                 for line in item.lines:line.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
