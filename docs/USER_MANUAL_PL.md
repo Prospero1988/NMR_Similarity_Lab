@@ -1,7 +1,7 @@
 # NMR Similarity Lab — instrukcja
 
-Wersja 0.1.3. Instrukcja obejmuje uruchomienie paczki deploymentowej Windows x64,
-projekt sześciu widm WATERGATE oraz własne analizy.
+Wersja 0.1.3. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
+oraz opcjonalną prywatną paczkę z projektem sześciu widm WATERGATE.
 
 ## Pierwsze uruchomienie paczki RAR
 
@@ -12,11 +12,21 @@ projekt sześciu widm WATERGATE oraz własne analizy.
    środowisko `.venv`, sprawdza biblioteki i otwiera program.
 3. Poczekaj na zakończenie pierwszej instalacji. Biblioteki pobiorą się
    z Internetu. Paczka nie zawiera kopii Pythona, instalatora ani bibliotek offline.
-4. Automatycznie otworzy się `projects/RD-1355vsRD-838.nsl`. Jeśli masz otwarty
+4. W publicznej paczce wybierz **Przykład syntetyczny** lub **Importuj pliki /
+   Importuj folder**, aby wczytać własne widma. Publiczne repozytorium i release
+   nie zawierają eksperymentalnych widm ani zapisanych projektów.
+5. Kliknij **Oblicz A–D**, wybierz ROI i oglądaj wyniki średnich grup oraz próbek.
+
+### Opcjonalna prywatna paczka z sześcioma widmami
+
+Poniższy przykład dotyczy wyłącznie lokalnej paczki przygotowanej z danymi
+analityka, a nie publicznego wydania GitHub.
+
+1. Automatycznie otworzy się `projects/RD-1355vsRD-838.nsl`. Jeśli masz otwarty
    inny projekt, użyj **Otwórz** i wybierz ten plik z podfolderu `projects`.
-5. Sprawdź drzewo: RD-1355 ma P01, P02, P03, a RD-838 ma P01, P02, P03.
+2. Sprawdź drzewo: RD-1355 ma P01, P02, P03, a RD-838 ma P01, P02, P03.
    Są to po trzy niezależnie przygotowane próbki, zgodnie z potwierdzeniem analityka.
-6. Kliknij **Oblicz A–D**. Po zakończeniu wybierz ROI, np. **Combined API**,
+3. Kliknij **Oblicz A–D**. Po zakończeniu wybierz ROI, np. **Combined API**,
    i oglądaj wyniki średnich grup oraz porównania próbek.
 
 Nie musisz ponownie importować sześciu plików. Projekt zawiera surowe FID-y,
@@ -25,7 +35,7 @@ Pliki JDF w `data/watergate` są dodatkową lokalną kopią zapasową. Projekt w
 je ścieżkami względnymi, ale otwieranie, ponowne przetwarzanie i obliczenia korzystają
 z osadzonych danych i nie wymagają dostępu do pierwotnego dysku sieciowego.
 
-W kopii projektu dołączonej do wydania zachowano zapisane ręczne fazy i odniesienia
+W kopii projektu dołączonej do prywatnej paczki zachowano zapisane ręczne fazy i odniesienia
 ppm. Istniejące maski bazy ze źródłowego widma RD-1355 P01 zastosowano jednakowo
 we wszystkich sześciu widmach; samą krzywą bazy dopasowano oddzielnie. Jest to stan
 roboczy do przeglądu przez analityka, nie automatycznie zwalidowany wynik laboratoryjny.

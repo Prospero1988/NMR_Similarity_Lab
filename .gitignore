@@ -17,13 +17,24 @@ deployment.json
 
 # Local laboratory data, projects and reports
 data/
+raw/
+raw_data/
+raw_spectra/
 projects/
+saved_projects/
 reports/
 validation/local/
 docs/requirements/
 *.jdf
 *.jjh5
 *.nsl
+
+# Deployment packages belong in GitHub Releases, never in the source tree
+*.rar
+*.rar.sha256
+*.zip
+*.7z
+*.tar.gz
 
 # Local settings and credentials
 .env

@@ -2,6 +2,8 @@
 
 ## 0.1.3 — 2026-12-11
 
+- Public GitHub documentation with synthetic-only screenshots, MIT licensing,
+  and a source-only online-install RAR that excludes experimental data/projects.
 - Distinct purple/dashed baseline masks, cyan/solid ROI and red exclusion regions.
 - Independent display switches for baseline masks and the pre-correction spectrum,
   both off by default, with remembered preferences. Baseline selection reveals

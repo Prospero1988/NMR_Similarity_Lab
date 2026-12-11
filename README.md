@@ -1,76 +1,124 @@
+<div align="center">
+
 # NMR Similarity Lab
 
-Windows desktop workstation for processing and diagnostic comparison of conventional
-complex JEOL 1D NMR FIDs. Version **0.1.3**. Polish and English interface; scientific
-reports in English. Standalone: DOSY Lab and qNMR Lab are not required at runtime.
+**Od surowego FID do przejrzystego porównania widm ¹H NMR.**
+
+Interaktywna aplikacja desktopowa do przetwarzania i diagnostycznego porównywania widm 1D NMR z plików JEOL JDF.
+
+[![Windows verification](https://github.com/Prospero1988/NMR_Similarity_Lab/actions/workflows/tests.yml/badge.svg)](https://github.com/Prospero1988/NMR_Similarity_Lab/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/Prospero1988/NMR_Similarity_Lab)](https://github.com/Prospero1988/NMR_Similarity_Lab/releases/latest)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](#uruchomienie)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE)
+
+[**Pobierz najnowszą wersję**](https://github.com/Prospero1988/NMR_Similarity_Lab/releases/latest) · [**Instrukcja po polsku**](docs/USER_MANUAL_PL.md) · [**Metody obliczeniowe**](docs/METHODS.md)
+
+</div>
+
+![Interfejs NMR Similarity Lab: porównanie średnich grup i tabela wyników A–D na danych syntetycznych](docs/images/overview.png)
+
+*Rzeczywisty interfejs programu. Wszystkie ilustracje w tym README przedstawiają wyłącznie dane syntetyczne.*
+
+## Co potrafi program?
+
+NMR Similarity Lab łączy przygotowanie widm, organizację niezależnych próbek, porównanie ilościowe i eksport w jednym oknie. Interfejs jest dostępny po polsku i angielsku; raporty naukowe powstają w języku angielskim.
+
+| Etap | Możliwości |
+| --- | --- |
+| **Import i organizacja** | Kompleksowe FID-y JEOL JDF, metadane akwizycji, grupy, niezależne przygotowania i pomiary techniczne. |
+| **Przetwarzanie** | Apodyzacja, jawna liczba punktów FFT, interaktywna faza PH0/PH1 i pivot, korekcja linii bazowej oraz odniesienie ppm. |
+| **Praca na widmie** | Zoom, przesuwanie, ROI i wykluczenia, interaktywne maski bazy, pionowy kursor odniesienia, dwuklik przywracający całe widmo w trybie zoom. |
+| **Porównanie** | Cztery równoległe tryby A–D, Pearson, cosine, RMSE, MAD i MAD%, średnie grup, porównania parami i macierz podobieństwa. |
+| **Diagnostyka** | Różnice i reszty, zmienność między próbkami, lokalne podobieństwo, przesunięcia, udział regionów w różnicach, eksploracyjne PCA i klasteryzacja. |
+| **Eksport** | PNG, TIFF, SVG i PDF z ustawieniami publikacyjnymi; CSV/XLSX, widma CSV i raporty HTML/DOCX. |
+| **Projekty** | Przenośne pliki `.nsl` z osadzonymi FID-ami i tablicami, kontrolą SHA256 oraz historią przetwarzania. |
+
+Program działa samodzielnie — nie wymaga instalacji DOSY Lab ani qNMR Lab.
 
 ## Uruchomienie
 
-Uruchom **Start_NMR_Similarity_Lab.bat**. Ten jeden plik znajduje istniejącego
-systemowego Pythona 3.12 x64, tworzy lokalne `.venv`, pobiera przypięte biblioteki
-z Internetu i uruchamia aplikację. Pierwsze przygotowanie wymaga Internetu;
-kolejne uruchomienia korzystają z gotowego środowiska. Paczka nie zawiera
-Pythona, jego instalatora ani bibliotek offline. Nie zmienia bibliotek systemowego Pythona.
+Wymagania: **Windows x64, zainstalowany Python 3.12 x64 i Internet przy pierwszym uruchomieniu**.
 
-W paczce deploymentowej automatycznie otwiera się projekt sześciu widm WATERGATE,
-z osadzonymi FID-ami oraz lokalną kopią JDF. Nie wymaga pierwotnego dysku sieciowego.
-Instrukcja po polsku: **INSTRUKCJA_PL.html**. Otwórz projekt `.nsl` lub zaimportuj folder WATERGATE. Program pamięta ostatni
-projekt. Przycisk **Przykład syntetyczny** pozwala prześledzić znane różnice
-amplitudy, przesunięcia i dodatkowy słaby sygnał. **Oblicz A–D** uruchamia analizę.
-Prywatne dane i projekty nie są częścią repozytorium.
+1. Pobierz paczkę **`Windows_x64_PUBLIC.rar`** z [Releases](https://github.com/Prospero1988/NMR_Similarity_Lab/releases/latest) i rozpakuj cały folder.
+2. Uruchom **`Start_NMR_Similarity_Lab.bat`**.
+3. Launcher znajdzie systemowego Pythona, utworzy lokalne `.venv`, pobierze przypięte biblioteki i otworzy program.
+4. Kliknij **Przykład syntetyczny**, aby poznać program, lub **Importuj pliki / Importuj folder**, aby wczytać własne dane.
 
-## Capabilities
+Ten sam plik BAT obsługuje instalację, konfigurację i kolejne uruchomienia. Biblioteki są instalowane w folderze programu; kolejne starty korzystają z gotowego środowiska. Paczka nie zawiera instalatora Pythona ani bibliotek offline.
 
-- JDF import, metadata comparison, immutable raw FIDs, recorded processing and FFT size.
-- Apodisation, digital-filter delay model, interactive PH0/PH1/pivot, explicit baseline
-  masks, polynomial subtraction, referencing, batch processing and undo/redo.
-- Inherited solvent-tail correction, off by default; WATERGATE suitability requires assessment.
-- Separate baseline mask source; apply the same masks/settings to all spectra while
-  independently fitting each baseline and preserving individual phase/referencing.
-- Hierarchical groups, conditions, concentrations, products, batches, independent
-  preparations and technical acquisitions. Two-stage means give each preparation equal weight.
-- Reference-grid interpolation over supported intersection; global and regional round-trip errors.
-- Editable Semaglutide ROIs, exclusions, combined point unions, Pearson, cosine, RMSE,
-  MAD and fixed-reference MAD%, pairwise results, group means and interactive matrices.
-- A original, B normalized, C rigidly aligned and D normalized then aligned. Maximum,
-  L2, absolute area, signed ROI integral, qualified TSP, no-intercept least squares
-  and exploratory PQN. Explicit spectrum, preparation and diagnostic group levels.
-- Residuals, preparation SD/min–max, local similarity, bounded rigid global/local ROI
-  shifts, error contributions, exploratory PCA and hierarchical clustering.
-- Independent publication PNG/TIFF/SVG/PDF rendering with preview, dimensions, DPI,
-  typography, colours, offsets, axis limits, presets, multiple panels and batch export.
-- Portable `.nsl` projects with embedded arrays, SHA256 checks and no pickle;
-  configuration JSON, metrics CSV/XLSX, spectra CSV and HTML/DOCX reports.
+Możesz również sklonować repozytorium i uruchomić ten sam launcher:
 
-## Scientific status
+```powershell
+git clone https://github.com/Prospero1988/NMR_Similarity_Lab.git
+cd NMR_Similarity_Lab
+.\Start_NMR_Similarity_Lab.bat
+```
 
-Diagnostic software does not establish equivalence or regulatory acceptance.
-No acceptance thresholds or automatic best-mode selection are supplied.
-JEOL receiver gain conversion and acquisition-side compensation are unverified;
-instrumental correction is unavailable. The software applies neither gain division
-nor scan-count division. Analytical normalization is a separate, explicit operation.
+**Repozytorium i publiczne wydania nie zawierają eksperymentalnych widm ani zapisanych projektów.** Przykład syntetyczny jest generowany w programie. Lokalne dane `data/`, surowe widma, `projects/`, raporty, środowiska i archiwa dystrybucyjne są wykluczone z Git.
 
-Initial FFT size **262144** is provisional and recorded exactly; it does not resolve
-the historical phrase **268K**. Baseline degree defaults to five, but subtraction
-remains off until signal-free masks are selected. Referencing to TSP is explicit.
-The editable initial coarse PH0/filter-delay seeds are recorded per spectrum.
-Experimental integration is separate from validation of phase, referencing,
-WATERGATE artefact correction and laboratory conclusions. Review spectra, ROI
-applicability and QC before interpreting results.
+## Pierwsze porównanie
 
-## Verification
+1. **Wczytaj widma** i przypisz je do grup. Oznacz, które pomiary pochodzą z niezależnie przygotowanych próbek, a które są powtórzeniami technicznymi.
+2. **Sprawdź fazę i odniesienie ppm.** Ustaw cel odniesienia i wskaż sygnał na widmie pionowym kursorem.
+3. **Zaznacz obszary bazy** wolne od sygnałów. Wybierz źródło masek i zastosuj je do wszystkich widm; każda krzywa bazy zostanie dopasowana oddzielnie.
+4. **Sprawdź ROI i wykluczenia**, wybierz odniesienie analityczne oraz sposób normalizacji i dopasowania przesunięcia.
+5. Kliknij **Oblicz A–D**. Porównaj wyniki, wykresy różnic i diagnostykę, a następnie zapisz projekt lub wyeksportuj raport.
+
+### Czytelny wykres podczas korekcji bazy
+
+Maski bazy są **fioletowe z przerywanymi granicami**, ROI **błękitne z ciągłymi granicami**, a wykluczenia czerwone. Nad wykresem znajdują się dwa niezależne przełączniki:
+
+- **Pokaż obszary bazy** — ukrywa lub pokazuje maski.
+- **Widmo przed korekcją bazy** — nakłada widmo sprzed odjęcia bazy dla wybranej próbki.
+
+Oba podglądy są domyślnie wyłączone, a program zapamiętuje wybór. Wejście w zaznaczanie bazy pokazuje maski. Zmiana widoczności nie zmienia korekcji ani wyników analizy.
+
+![Fioletowe maski bazy i błękitne ROI z niezależnymi przełącznikami widoczności; przykład syntetyczny](docs/images/baseline-masks.png)
+
+## Cztery spojrzenia na te same dane
+
+| Tryb | Dane użyte do porównania |
+| --- | --- |
+| **A — Original** | Widma po zatwierdzonym przetwarzaniu, z zachowaniem intensywności. |
+| **B — Normalized** | Te same widma po wybranej normalizacji analitycznej. |
+| **C — Aligned** | Widma po ograniczonym, sztywnym dopasowaniu przesunięcia ppm. |
+| **D — Normalized + aligned** | Normalizacja, a następnie dopasowanie przesunięcia. |
+
+Każdy tryb pozostaje dostępny do oceny. Program nie wybiera automatycznie „najlepszego” wyniku. Średnie uwzględniają hierarchię pomiarów, aby niezależne przygotowania miały równą wagę.
+
+![Eksport publikacyjny porównujący tryby A–D na syntetycznych widmach o znanej różnicy amplitudy i przesunięcia](docs/images/comparison-modes.png)
+
+*Przykład zawiera znaną zmianę amplitudy, przesunięcie 0,004 ppm i dodatkowy słaby sygnał. Pokazuje działanie przekształceń, nie stanowi walidacji eksperymentalnej.*
+
+## Instrukcja i dokumentacja
+
+| Dokument | Zawartość |
+| --- | --- |
+| [Instrukcja po polsku](docs/USER_MANUAL_PL.md) | Obsługa krok po kroku, przetwarzanie, ROI, analiza i eksport. |
+| [Instrukcja HTML](INSTRUKCJA_PL.html) | Lokalna wersja instrukcji; otwórz pobrany plik w przeglądarce lub wybierz **Pomoc → Instrukcja** w programie. |
+| [Metody obliczeniowe](docs/METHODS.md) | Konwencje FFT, faza, baza, interpolacja, normalizacja i definicje metryk. |
+| [Weryfikacja](docs/VALIDATION.md) | Zakres testów i ograniczenia walidacji. |
+| [Architektura](docs/ARCHITECTURE.md) | Podział modułów i zasady zachowania danych. |
+| [Historia zmian](CHANGELOG.md) | Zmiany między wersjami. |
+
+## Status naukowy
+
+Program służy do porównań diagnostycznych. Nie ustala równoważności produktu ani progów akceptacji. Dobór ROI, fazy, odniesienia i interpretacja artefaktów WATERGATE wymagają oceny analityka.
+
+Program nie dzieli intensywności przez receiver gain ani liczbę skanów: konwersja JEOL i ewentualna kompensacja po stronie aparatu nie zostały potwierdzone. Normalizacja analityczna jest osobną, jawną operacją. Opcjonalny model ogona rozpuszczalnika jest domyślnie wyłączony. Dokładna początkowa liczba punktów FFT wynosi 262144; historyczne określenie „268K” pozostaje nierozstrzygnięte. Szczegóły i pozostałe ograniczenia opisuje [dokumentacja metod](docs/METHODS.md).
+
+## Rozwój i testy
+
+Stos: **Python 3.12 · PySide6 · pyqtgraph · NumPy · SciPy · Matplotlib**.
 
 ```powershell
 .\Start_NMR_Similarity_Lab.bat -PrepareOnly
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Real data remain local. `tools/validate_experimental.py DATA_ROOT --groups GROUP_A
-GROUP_B --independent --reports` runs an integration check after independence has
-been confirmed. Outputs go to ignored `validation/local` and `projects` folders.
+Wersja **0.1.3** przeszła lokalnie **62 testy** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
 
-Read [Polish manual](docs/USER_MANUAL_PL.md), [Scientific methods](docs/METHODS.md),
-[Validation](docs/VALIDATION.md), [Architecture/source audit](docs/ARCHITECTURE.md)
-and [Attribution](THIRD_PARTY.md).
+## Licencja
 
-MIT © 2026 Prospero1988. No GitHub remote is configured by this initial delivery.
+[MIT](LICENSE) © 2026 Prospero1988. Informacje o wykorzystanym kodzie i bibliotekach: [THIRD_PARTY.md](THIRD_PARTY.md).
