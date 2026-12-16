@@ -208,23 +208,298 @@ można ustawić oddzielnie; pusta lista używa aktywnych regionów analitycznych
 Można jawnie wykluczyć wodę, artefakty i niewiarygodne fragmenty. Dla TSP potwierdź
 stężenie, integralność sygnału, warunki akwizycji i efekty matrycy.
 
-**Oblicz A–D [F5]** zachowuje cztery tryby. A jest wynikiem z oryginalnych
-przetworzonych intensywności bez dodatkowej normalizacji i wyrównania. B stosuje
-normalizację, C sztywne wyrównanie, D normalizację, a potem wyrównanie. Żaden tryb
-nie jest automatycznie wybierany jako najlepszy. Korekcja receiver gain nie jest
-dostępna, ponieważ jej przeliczenie JEOL i kompensacja po stronie akwizycji
-nie zostały potwierdzone.
-
-Normalizacje są przeliczane względem oryginalnego widma odniesienia. Domyślnie
-transformowane są pojedyncze widma, później uśredniane akwizycje w przygotowaniach
-i przygotowania w grupach. Tryb transformacji średnich grup jest osobną diagnostyką:
-wyniki pojedynczych przygotowań pozostają wtedy oryginalne, a obwiednie zmienionych
-średnich grup są pomijane, by nie udawać transformacji wariancji.
-
 Dolne tabele obejmują wyniki A–D, statystyki wewnętrzne, skale/przesunięcia,
 interpolację, QC, udział regionów w różnicach i metadane. Kliknięcie wyniku lub
 komórki macierzy pokazuje odpowiednią parę i jej różnicę. Zakładka diagnostyki
 obejmuje lokalne podobieństwo, PCA, grupowanie i przesunięcia.
+
+## Tryby A–D: co faktycznie porównujesz
+
+**Oblicz A–D [F5]** zachowuje cztery odpowiedzi na różne pytania naukowe.
+Wybór trybu określa, które różnice zachowujesz, a które świadomie traktujesz
+jako dopuszczalne do usunięcia. Poprawa podobieństwa po dopasowaniu nie dowodzi,
+że usunięta różnica była błędem pomiaru. Żaden tryb nie jest automatycznie najlepszy.
+
+| Tryb | Skalowanie intensywności | Dodatkowe przesunięcie ppm | Pytanie |
+|---|---|---|---|
+| A | Brak | Brak | Jak różnią się widma po zatwierdzonym przetwarzaniu? |
+| B | Jeden dodatni mnożnik na transformowaną jednostkę | Brak | Jak różnią się profile po usunięciu ogólnej różnicy amplitudy? |
+| C | Brak | Sztywne wyrównanie według wybranej konfiguracji | Jak różnią się widma po dopasowaniu pozycji sygnałów, z zachowaniem skali intensywności? |
+| D | Jak w B | Jak w C, po normalizacji | Co pozostaje różne po usunięciu skali i dopuszczonych przesunięć? |
+
+Przez jednostkę rozumiemy pojedyncze widmo, średnią przygotowania lub średnią
+grupy, zależnie od **poziomu transformacji**. Znaczenie tego ustawienia opisano niżej.
+Nazwy B/D nie określają same w sobie metody normalizacji, a C/D nie określają,
+czy wyrównanie jest globalne czy lokalne. Te parametry trzeba raportować osobno.
+
+### Co poprzedza wszystkie cztery tryby
+
+A nie jest surowym FID-em. Wszystkie tryby korzystają z widm po apodyzacji,
+FFT, ustawionej fazie, zastosowanej korekcji bazy i odniesieniu ppm. Następnie
+widma są interpolowane na wspólną siatkę w obsługiwanym przecięciu zakresów.
+Wybrane ROI i wykluczenia określają oceniane punkty. Interpolacja na wspólną
+siatkę sama nie wyrównuje położeń pików i nie normalizuje amplitudy.
+
+Transformacje analityczne nie zastępują zapisanych FID-ów i przetworzonych
+widm. Ich wyniki są osobną warstwą analizy. Przełącznik widoczności bazy
+lub widma sprzed korekcji również nie zmienia trybu analitycznego.
+
+Gdy wyrównanie jest skonfigurowane, program usuwa z ocenianego wspólnego
+zakresu margines równy maksymalnemu przesunięciu przy jego zewnętrznych
+granicach. Także A i B używają tych samych podpartych punktów. Unika się
+w ten sposób poprawy wyniku wynikającej jedynie z ekstrapolacji lub zmiany
+liczby punktów. Sama zmiana limitu przesunięcia może więc zmienić oceniany
+zakres na jego brzegach także dla A/B; nie zmienia ich intensywności.
+
+### A — zachowanie skali i położeń po przetwarzaniu
+
+A porównuje istniejące intensywności w istniejących pozycjach ppm, bez
+dodatkowego skalowania i wyrównania analitycznego. Zachowuje różnice
+amplitudy, pozycji, szerokości, względnych proporcji i obecności sygnałów.
+
+Jeżeli próbka daje sygnały o 20% wyższe, A zachowuje te 20%. Jeżeli wszystkie
+piki są przesunięte o 0,006 ppm, A również zachowuje tę różnicę. Wąskie piki
+mogą wtedy dawać duże różnice punktowe, mimo podobnych całek i kształtów.
+
+A jest właściwym punktem wyjścia, gdy pytasz o powtarzalność pomiaru,
+porównywalność całego przygotowania lub chcesz zachować informację o ilości
+substancji i przesunięciach chemicznych. Interpretacja amplitudy jako stężenia
+wymaga jednak odpowiednich warunków ilościowych oraz kontroli akwizycji,
+przygotowania, fazy, bazy i wpływu tłumienia wody. A sam nie ustanawia qNMR.
+
+Program nie wykonuje zwalidowanej korekcji receiver gain ani dzielenia przez
+liczbę skanów. Przeliczenie JEOL i kompensacja po stronie akwizycji pozostają
+niepotwierdzone. Różnicy amplitudy A nie wolno zatem automatycznie przypisać
+różnicy stężenia ani samej elektronice odbiornika.
+
+### B — dopasowanie jednej skali intensywności
+
+B mnoży całą transformowaną jednostkę przez jedną dodatnią liczbę c:
+`y_B(ppm) = c * y_A(ppm)`. Czynnik wynika z wybranej metody i obszarów
+normalizacji względem oryginalnego odniesienia analitycznego. Domyślnie
+odniesieniem może być średnia grupy; nie jest to osobne dopasowanie każdej
+wyświetlanej pary do siebie. Jedna normalizacja nie dobiera osobnej skali
+do każdego ocenianego ROI.
+
+Dla `y = 1,20 * x`, przy zgodnych kształtach i poprawnym obszarze dopasowania,
+czynnik wynosi około `1/1,20 = 0,8333`. Widma po skalowaniu mogą się pokrywać.
+B odpowiada wtedy na pytanie o profil po usunięciu ogólnej różnicy amplitudy.
+
+Zachowywane są względne proporcje sygnałów wewnątrz danego widma. B nie
+naprawia fazy, bazy, szerokości linii, przesunięć ani selektywnego tłumienia.
+Jeżeli wybrane sygnały są zniekształcone inaczej niż pozostałe, jeden mnożnik
+tego nie skoryguje i może przenieść błąd na inne regiony.
+
+Założenie B brzmi: **ogólną różnicę amplitudy wolno w tym pytaniu pominąć**.
+Może to być uzasadnione przy porównaniu profilu po kontrolowanym rozcieńczeniu.
+Jeżeli celem jest wykrycie różnicy zawartości API lub błędów przygotowania,
+ta sama normalizacja może usunąć właśnie poszukiwaną informację. Czynnik c
+trzeba zachować w wyniku i interpretować wraz z resztami.
+
+### Jaką normalizację wybierać w B/D
+
+Nie istnieje jedna metoda właściwa dla każdego porównania. Najpierw określ,
+jaki sygnał lub jaka wielkość ma stanowić niezmienne odniesienie.
+
+| Metoda | Co program dopasowuje | Założenie i ograniczenie |
+|---|---|---|
+| L2 | Długość wektora: `c = sqrt(sum(x_i^2)) / sqrt(sum(y_i^2))` | Duże intensywności mają silny wpływ przez kwadrat. Wartość zależy też od szerokości i kształtu pików. Nie jest to wyrównanie ilości API. |
+| Maksimum bezwzględne | Największą bezwzględną wysokość w wybranych obszarach | Najsilniejszy punkt musi być wiarygodny. Nakładanie sygnałów, szum, szerokość linii i artefakty mogą sterować skalą. |
+| Całka bezwzględna | Pole pod `abs(widmo)` w wybranych obszarach | Dodatnie i ujemne fragmenty nie znoszą się, ale ujemne artefakty oraz szum również wnoszą pole. |
+| Całka wybranego ROI ze znakiem | Dodatnią całkę absorpcyjną wybranego obszaru | Należy uzasadnić skład i stałość tego obszaru. Błędy fazy i bazy mogą zmieniać całkę przez znoszenie znaków. |
+| TSP | Całkę wybranego regionu TSP | Wymaga potwierdzonego stężenia/dodania wzorca, przydatności w matrycy oraz poprawnej akwizycji i sygnału. Ustawienie 0 ppm nie potwierdza normalizacji ilościowej. |
+| Najmniejsze kwadraty bez wyrazu wolnego | Minimalizuje sumę kwadratów `c*y - x` w obszarze dopasowania; `c = sum(x_i*y_i)/sum(y_i^2)` | To jawne dopasowanie do odniesienia. Może częściowo pochłonąć rzeczywiste zmiany; nie dopasowuje offsetu bazy. |
+| PQN | Odwrotność mediany ilorazów intensywności porównania do odniesienia | Wymaga uzasadnienia, że większość informatywnych sygnałów reprezentuje wspólny efekt rozcieńczenia. To opcja eksploracyjna, nie domyślny dowód porównywalności formulacji peptydu. |
+
+W L2 `x_i` i `y_i` są intensywnościami w punktach obszaru normalizacji.
+PQN w tej implementacji używa punktów o zgodnych znakach i niepomijalnej
+intensywności odniesienia. Nie jest to dopasowanie osobnych stężeń związków.
+Kontekst i założenia PQN opisuje [Dieterle i wsp., 2006](https://pubmed.ncbi.nlm.nih.gov/16808434/).
+
+**Pusta lista obszarów normalizacji oznacza wszystkie aktywne pojedyncze ROI
+analityczne, po wykluczeniach.** Przy domyślnym presecie mogą to być zarówno
+regiony API, jak i fenol oraz glikol propylenowy. Wybranie wykresu Combined API
+nie zawęża automatycznie dopasowania do API. Jeśli pytanie dotyczy profilu API,
+obszar normalizacji należy wskazać świadomie. Normalizacja do sygnałów API
+usuwa informację o jego ogólnej amplitudzie; normalizacja do składnika formulacji
+zakłada z kolei jego przydatność jako odniesienia. Nie są to równoważne założenia.
+
+### C — dopasowanie pozycji przy zachowaniu skali amplitudy
+
+C stosuje sztywne przesunięcie na osi ppm. W konfiguracji globalnej wybierana
+jest jedna wartość s dla całej transformowanej jednostki:
+`y_C(ppm) = y_A(ppm - s)`. Liczba s oznacza przesunięcie dodawane do
+współrzędnych ppm porównania. Sygnał przy 8,106 ppm wymagający przesunięcia
+do 8,100 ppm daje zatem około `s = -0,006 ppm`.
+
+Program szuka dopasowania przez korelację z odniesieniem, w zadanym limicie,
+a następnie doprecyzowuje przesunięcie także poniżej kroku siatki. Celem
+jest korelacja, a nie gwarantowane minimum RMSE. Dopasowanie globalne może
+poprawić zgodność jednych ROI i pogorszyć innych.
+
+Globalne oznacza tu **jedno przesunięcie oszacowane z sumy aktywnych ROI
+analitycznych**. Nie musi to być dopasowanie wszystkich punktów całego
+widma. Wybór pojedynczego ROI w polu podglądu nie zmienia automatycznie
+tego obszaru dopasowania. Jasne, intensywne sygnały mogą silnie wpływać na wynik.
+
+Idealne przesunięcie ciągłej funkcji nie zmienia jej szerokości ani amplitudy.
+Program realizuje je przez interpolację; dyskretne wysokości i całki mogą więc
+nieznacznie się zmienić. Nie jest to dekonwolucja ani korekcja szerokości linii.
+
+Założenie C brzmi: **przesunięcie wolno potraktować jako różnicę nieistotną
+dla obecnego pytania**. Uzasadnieniem może być resztkowa wspólna niepewność
+odniesienia ppm. Przesunięcia mogą jednak także odzwierciedlać rzeczywiste
+różnice środowiska chemicznego. Wpływ pH, temperatury czy siły jonowej
+opisuje [Vu i Laukens, 2013](https://www.mdpi.com/2218-1989/3/2/259).
+Sama wartość s nie wskazuje, który z tych mechanizmów wystąpił w próbce.
+
+Jeżeli przesunięcia chemiczne są ocenianą cechą produktu, C/D usuwa część
+tej informacji. Szczególnie po poprawnym odniesieniu do wzorca nie należy
+automatycznie traktować dalszego przesuwania API jako naprawienia skali ppm.
+
+### Wyrównanie globalne a lokalne
+
+W konfiguracji **lokalnej** C i D szacują osobne sztywne przesunięcie dla
+każdego pojedynczego ROI, z wykorzystaniem otoczenia do ustawionego limitu.
+Nie jest to osobne dopasowanie każdego piku, ale model ma więcej swobody
+niż jedno przesunięcie całego widma.
+
+Zgodność uzyskana lokalnie nie dowodzi istnienia jednego wspólnego błędu
+referencji. Można w ten sposób częściowo usunąć rzeczywisty wzorzec
+różnych przesunięć w różnych regionach. Wynik Combined API jest wtedy
+analizą osobnych segmentów, a nie jednym ciągłym, fizycznie przestawionym
+widmem. Nakładające się regiony są przypisywane jednokrotnie, według
+zapisanej kolejności ROI.
+
+Limit przesunięcia należy wyprowadzić z celu analizy i rzeczywistej
+powtarzalności odniesienia, nie z poszukiwania najniższego błędu. Przeliczenie
+to `Hz = ppm * częstotliwość spektrometru w MHz`: 0,02 ppm odpowiada
+12 Hz przy 600 MHz. Nie jest to uniwersalnie mała ani zwalidowana tolerancja.
+Oszacowanie dochodzące do limitu jest oznaczane w QC. Sprawdź sygnały i model,
+zamiast automatycznie zwiększać limit.
+
+### D — normalizacja, następnie wyrównanie
+
+D wykonuje operacje B i C w tej kolejności:
+`y_D(ppm) = c * y_A(ppm - s)`. Przy wyrównaniu lokalnym różne segmenty
+otrzymują różne wartości s. Czynnik c nadal wynika z wybranej normalizacji.
+
+D odpowiada na pytanie: **jak podobne są profile po pominięciu ogólnej
+różnicy amplitudy i dopuszczonych różnic położenia?** Przy globalnym
+wyrównaniu model usuwa jeden czynnik skali i jedno przesunięcie na jednostkę.
+Wyrównanie lokalne usuwa więcej stopni swobody.
+
+D może być użyteczny do diagnostyki kształtu, względnych proporcji i nowych
+sygnałów po kontrolowanym rozcieńczeniu i niepewności odniesienia. Nie wystarcza
+do wniosku o tej samej zawartości, takich samych przesunięciach chemicznych,
+strukturze lub równoważności produktu. Oba rodzaje różnic mogły zostać
+świadomie usunięte przed oceną.
+
+Program nie dodaje w D offsetu bazy, nie zmienia osobno amplitud pików i nie
+koryguje selektywnie artefaktów WATERGATE. Nowy sygnał lub różnica szerokości
+może pozostać w resztach, a przy niewielkim udziale w szerokim ROI mieć mały
+wpływ na metrykę zbiorczą. Dlatego przegląd reszt i poszczególnych ROI jest istotny.
+
+### Prosty przykład myślowy
+
+Przyjmijmy, że porównywane widmo ma taki sam profil jak odniesienie, lecz
+jest o 20% wyższe i przesunięte o +0,006 ppm. Poniższe wartości są przykładem,
+nie wynikiem analizy RD-1355/RD-838.
+
+| Tryb | Co w idealnym przykładzie pozostanie |
+|---|---|
+| A | Różnica wysokości 20% i przesunięcie 0,006 ppm. |
+| B | Po mnożeniu przez około 0,8333 pozostanie przesunięcie. |
+| C globalne | Po przesunięciu o około -0,006 ppm pozostanie różnica amplitudy 20%. |
+| D globalne | Obie proste różnice zostaną w dużej mierze usunięte. |
+
+Jeżeli te 20% odpowiada rzeczywistej różnicy ilości API, a przesunięcie jest
+realną cechą próbki, poprawny wynik D oznacza tylko zgodność **po ich usunięciu**.
+Nie oznacza zgodności oryginalnych próbek w zakresie tych cech.
+
+### Poziom transformacji i odniesienie
+
+- **Pojedyncze widmo:** osobne c/s dla każdego pomiaru, potem średnia akwizycji technicznych w przygotowaniu i średnia niezależnych przygotowań w grupie.
+- **Przygotowanie:** najpierw uśredniane są pomiary techniczne tego samego roztworu, potem dopasowywana jest jego średnia. Wyniki pojedynczych pomiarów pozostają oryginalne.
+- **Grupa:** dopasowywane są wyłącznie średnie grup. Wyniki pojedynczych widm i przygotowań pozostają oryginalne. To diagnostyka średnich, a nie dowód zgodności wszystkich próbek; obwiednie zmienności są pomijane dla przekształconych średnich.
+
+Każde niezależne przygotowanie ma równą wagę w średniej grupy, niezależnie od
+liczby pomiarów technicznych. Normalizowanie/wyrównywanie osobno, a następnie
+uśrednianie nie daje ogólnie tego samego wyniku co dopasowanie jednej średniej.
+W szczególności wyrównywanie przed uśrednieniem może zmniejszać poszerzenie
+średniej wynikające z rozrzutu pozycji pomiędzy próbkami.
+
+Odniesienie do dopasowań jest oryginalnym wybranym widmem lub oryginalnie
+obliczoną średnią grupy. Jeśli dopasowujesz pojedyncze widma do średniej
+grupy odniesienia, przekształcane są również jej poszczególne próbki.
+Pokazana później średnia tej grupy wynika z ich przekształconych widm,
+choć kotwica użyta do szacowania czynników pozostaje oryginalna.
+
+### Dlaczego Pearson może nie zmienić się po normalizacji
+
+Dla konkretnej pary wektorów i tej samej maski Pearson oraz cosine są
+niezmiennicze na mnożenie każdego wektora przez dodatnią stałą. Można mieć
+`Pearson = 1` i `cosine = 1` dla `y = 2*x`, czyli przy dwukrotnej różnicy
+intensywności. Wysoka korelacja nie dowodzi zgodności zawartości.
+
+Dlatego dla porównania pojedynczych widm B może zmienić RMSE, MAD i MAD%,
+pozostawiając Pearson i cosine takie same jak w A. Dla średnich grup wynik
+korelacji może się zmienić, jeśli średnie są tworzone po indywidualnych
+normalizacjach lub wyrównaniach. Zmieniają się wtedy same wektory średnich.
+
+Program liczy `RMSE = sqrt(mean((y-x)^2))`, `MAD = mean(abs(y-x))`
+oraz `MAD% = 100 * MAD / A_ref`. A_ref jest zakresem intensywności
+oryginalnego wskazanego odniesienia dla ocenianego regionu, z uwzględnieniem
+wybranej polityki mianownika. Dla porównania A–D przy ustalonej konfiguracji
+pozostaje wspólny. **MAD% nie jest procentem zanieczyszczenia, różnicy
+zawartości API ani udziałem niezgodnych cząsteczek.**
+
+Metryki obliczane na tym samym obszarze, na którym dobierano c/s, opisują
+zgodność po dopasowaniu do tych danych. Sam spadek błędu nie stanowi
+niezależnej walidacji przyjętego modelu. Najmniejsze kwadraty minimalizują
+błąd skali na swoim obszarze; wyrównanie w programie optymalizuje korelację.
+Nie należy zakładać, że każdy kolejny tryb musi poprawiać każdą metrykę w każdym ROI.
+
+### Jak dobrać tryb do pytania naukowego
+
+| Pytanie | Podstawowy sposób oceny | Co trzeba uzasadnić |
+|---|---|---|
+| Czy zachowane są intensywności i pozycje po wspólnym przetwarzaniu? | A | Porównywalność przygotowania i akwizycji. |
+| Czy profil API jest podobny niezależnie od ogólnej amplitudy? | B, z A jako odniesieniem diagnostycznym | Metodę i region normalizacji; pominięcie informacji o ogólnej amplitudzie API. |
+| Czy różnice wynikają ze wspólnego przesunięcia referencji? | C globalne, zestawione z A | Niezależne podstawy do uznania przesunięcia za techniczne; wartość s i limit. |
+| Czy profile pozostają różne po pominięciu skali i globalnego przesunięcia? | D globalne, zestawione z A/B/C | Oba założenia oraz pozostałe reszty; bez wniosku o tej samej zawartości czy referencji. |
+| Czy istnieją różnice pozycji pomiędzy regionami? | A/B, a lokalne C/D jako osobna diagnostyka | Zachowanie i raportowanie wzorca lokalnych przesunięć, zamiast jego ukrycia. |
+
+Dla porównania formulacji API i substancji pomocniczych warto analizować je
+w oddzielnych ROI, zamiast pozwalać, by jeden intensywny składnik dominował
+normalizację i ocenę. WATERGATE nie uzasadnia automatycznie pomijania wpływu
+akwizycji na względne intensywności; sam wybór B/D nie koryguje różnic
+selektywnego tłumienia.
+
+Przy trzech niezależnych przygotowaniach na grupę oglądaj wyniki każdej próbki,
+zgodność wewnątrz grup i porównanie średnich. Dziewięć porównań między grupami
+3 × 3 nie daje dziewięciu niezależnych próbek. Mały błąd średnich może także
+maskować przeciwne odchylenia poszczególnych przygotowań. Rozrzut wewnątrz
+grupy jest kontekstem opisowym, a nie automatycznym progiem równoważności.
+
+### Co zapisać przed oceną i w raporcie
+
+1. Cel: które cechy próbki mają być porównywalne i które wolno pominąć.
+2. Przetwarzanie, odniesienie ppm, obszary API/pozostałych składników i wykluczenia.
+3. Odniesienie analityczne i poziom transformacji.
+4. Metodę i dokładne obszary normalizacji oraz czynnik c dla każdej jednostki.
+5. Wyrównanie globalne/lokalne, obszary dopasowania, limit i rzeczywiste przesunięcia s.
+6. Wynik A obok właściwego wariantu B/C/D, reszty, metryki regionalne, zmienność próbek i QC.
+7. Uzasadnienie wyboru wariantu i ewentualnego kryterium akceptacji ustalone niezależnie od tego, który wariant daje najładniejsze dopasowanie.
+
+Po wybraniu normalizacji **Brak** B odpowiada A, a D odpowiada C; po
+wybraniu wyrównania **Brak** C odpowiada A, a D odpowiada B. Różne litery
+nie gwarantują różnych operacji, jeśli ustawienia je wyłączają.
+
+Źródłem opisu konkretnych operacji programu jest kod `nsl/analysis.py`,
+`nsl/transforms.py` i `nsl/metrics.py` oraz dokumentacja metod. Literatura
+normalizacji i wyrównania podaje kontekst i założenia, nie waliduje tej
+implementacji ani nie ustanawia kryteriów równoważności badanych produktów.
 
 ## Eksport i ograniczenia
 
