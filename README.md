@@ -95,7 +95,9 @@ Analityczny eksport A–D pozostaje osobną funkcją.
 Aby utworzyć stack **aktualnego zoomu** w zakładce Eksport: wybierz zakres
 **Aktualny widok (zoom)** → rodzaj **stacked** → **Odstęp w eksporcie**
 (0 = automatyczny) → **Podgląd** / **Eksport**. Zapis obejmuje tylko widoczne
-próbki i aktualny przedział ppm; skala pionowa dopasowuje się do stacku.
+próbki i aktualny przedział ppm. Domyślne **Zachowaj zoom intensywności w stacku**
+zachowuje okno Y dla każdego widma: wysokie piki poza kadrem nie spłaszczają
+drobnych sygnałów. Wyłącz tę opcję, aby dopasować skalę do pełnych amplitud.
 Podgląd i plik respektują te same ustawienia rozmiaru, DPI i odstępu.
 
 ![Eksport trzech widocznych widm syntetycznych z zachowaniem zoomu i pionowego rozsunięcia](docs/images/current-view-export.png)
@@ -141,7 +143,7 @@ Stos: **Python 3.12 · PySide6 · pyqtgraph · NumPy · SciPy · Matplotlib**.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Wersja **0.1.6** przeszła lokalnie **83 testy** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
+Wersja **0.1.7** przeszła lokalnie **85 testów** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
 
 ## Licencja
 

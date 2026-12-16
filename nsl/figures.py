@@ -13,6 +13,7 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib import rc_context
 from matplotlib.ticker import FormatStrFormatter
+from matplotlib.patches import Rectangle
 from .grid import runs
 from .analysis import local_similarity,multivariate
 
@@ -36,6 +37,7 @@ class FigureOptions:
     roi_labels:bool=False
     envelope:str='sd'
     stack_offset:float=0.
+    stack_preserve_y:bool=True
     panel_label:str=''
     transparent:bool=False
     colors:list|None=None
@@ -150,14 +152,17 @@ def figure_bytes(fig,options=None,format='png'):
     return buf.getvalue()
 
 
-def stack_view_scene(curves,scene,offset=0.):
+def stack_view_scene(curves,scene,offset=0.,preserve_y=True):
     """Stack independent visible spectra over the frozen ppm viewport.
 
-    Rebuild from source curves, never from already offset display lines. Vertical
-    limits are fitted to this range; a previously zoomed Y axis cannot hide a stack.
+    Keep each curve's Y viewport by clipping its artist, not changing its data.
+    The aggregate axis includes all translated viewports, without fitting tall
+    off-screen peaks. Full-amplitude fitting is an explicit alternative.
     """
     if not np.isfinite(offset) or offset<0:raise ValueError('Stack offset must be finite and non-negative.')
     low,high=sorted(scene['x_limits'])
+    ylow,yhigh=sorted(scene['y_limits'])
+    if not np.isfinite([ylow,yhigh]).all() or yhigh<=ylow:raise ValueError('Invalid intensity viewport.')
     def window_values(curve):
         x,y=curve['x'],curve['y'];mask=curve.get('mask',np.ones(len(x),bool))&np.isfinite(x)&np.isfinite(y)
         x=x[mask];y=y[mask]
@@ -168,9 +173,10 @@ def stack_view_scene(curves,scene,offset=0.):
     selected=[(curve,window_values(curve)) for curve in curves]
     selected=[(curve,values) for curve,values in selected if len(values)]
     if not selected:raise ValueError('No visible spectra have data in the current ppm range.')
-    actual=offset if offset>0 else max(.01,1.1*max(float(np.ptp(values)) for _,values in selected))
+    amplitude=yhigh-ylow if preserve_y else max(float(np.ptp(values)) for _,values in selected)
+    actual=offset if offset>0 else max(.01,1.1*amplitude)
     out={key:deepcopy(value) for key,value in scene.items() if key not in ('lines','bands','residual')}
-    out.update(lines=[],bands=[],residual=[],stack_offset=actual)
+    out.update(lines=[],bands=[],residual=[],stack_offset=actual,stack_preserve_y=preserve_y)
     limits=[]
     for i,(curve,_) in enumerate(selected):
         for source in [curve]+curve.get('overlays',[]):
@@ -180,11 +186,14 @@ def stack_view_scene(curves,scene,offset=0.):
                 for index in runs(mask&(segments==segment)):
                     out['lines'].append(dict(x=x[index].copy(),y=y[index]+i*actual,label=source['label'] if first else None,
                         color=source['color'],alpha=source['alpha'],dashed=source.get('dashed',False)))
+                    if preserve_y:out['lines'][-1]['clip_y']=[ylow+i*actual,yhigh+i*actual]
                     first=False
             values=window_values(source)
             if len(values):limits.extend((float(np.min(values)+i*actual),float(np.max(values)+i*actual)))
-    bottom,top=min(limits),max(limits);padding=max((top-bottom)*.05,.01)
-    out['y_limits']=[bottom-padding,top+padding]
+    if preserve_y:out['y_limits']=[ylow,yhigh+(len(selected)-1)*actual]
+    else:
+        bottom,top=min(limits),max(limits);padding=max((top-bottom)*.05,.01)
+        out['y_limits']=[bottom-padding,top+padding]
     return out
 
 
@@ -202,9 +211,14 @@ def render_current_view(scene,options=None):
             ax,residual=fig.subplots(2,1,sharex=True,gridspec_kw={'height_ratios':[3,1]})
         else:ax=fig.add_subplot();residual=None
         for line in scene['lines']:
-            ax.plot(line['x'],line['y'],color=line['color'],alpha=line['alpha'],lw=o.line_width,
+            artist,=ax.plot(line['x'],line['y'],color=line['color'],alpha=line['alpha'],lw=o.line_width,
                     linestyle='--' if line['dashed'] else '-',label=line['label'],
                     rasterized=o.rasterize_dense and len(line['x'])>50000)
+            if 'clip_y' in line:
+                # Each translated viewport clips its own tall peaks. Do not clamp
+                # arrays (flat plateaus) or delete samples (spurious gap bridges).
+                low,high=sorted(scene['x_limits']);bottom,top=line['clip_y']
+                artist.set_clip_path(Rectangle((low,bottom),high-low,top-bottom,transform=ax.transData))
         for band in scene.get('bands',[]):
             ax.fill_between(band['x'],band['low'],band['high'],color=band['color'],alpha=.14)
         for region in scene.get('regions',[]):

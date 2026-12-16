@@ -192,6 +192,31 @@ class GuiTests(unittest.TestCase):
         with patch('nsl.gui.render_current_view',side_effect=AssertionError('ROI stack uses its own renderer')),patch('nsl.gui.render',wraps=render) as renderer:
             w.preview_figure();self.wait_jobs()
         self.assertEqual(renderer.call_args.args[2:4],('Phenol','stacked'))
+    def test_processed_zoom_stack_preserves_y_gain_in_preview_and_file_without_analysis(self):
+        from nsl.figures import export_current_view
+        w=self.w;w.view.setCurrentIndex(w.view.findData('processed'))
+        for source in w.project.spectra:
+            x=source.arrays['ppm'];source.arrays['processed']=20*np.exp(-((x-2.5)/.02)**2)+6000*np.exp(-((x-3.5)/.005)**2)
+        w.draw();w.box.setRange(xRange=(1.2,4.2),yRange=(-2,40),padding=0)
+        before=[s.arrays['processed'].copy() for s in w.project.spectra];viewport=deepcopy(w.box.viewRange())
+        w.fig_kind.setCurrentIndex(w.fig_kind.findData('stacked'));w.fig_controls['stack_offset'].setValue(10)
+        self.assertTrue(w.fig_stack_preserve_y.isChecked());self.assertIsNone(w.result)
+        with patch('nsl.gui.render_current_view',wraps=render_current_view) as render:
+            w.preview_figure();self.wait_jobs();scene=render.call_args.args[0]
+        self.assertEqual(len(scene['lines']),6);np.testing.assert_allclose(scene['y_limits'],[-2,90])
+        for i,line in enumerate(scene['lines']):
+            np.testing.assert_array_equal(line['y'],before[i]+10*i);self.assertEqual(line['clip_y'],[-2+10*i,40+10*i])
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'stack.svg'
+            with patch.object(W.QFileDialog,'getSaveFileName',return_value=(str(path),'SVG (*.svg)')),patch('nsl.gui.export_current_view',wraps=export_current_view) as export:
+                w.export_figure();self.wait_jobs()
+            saved=export.call_args.args[1];self.assertEqual(saved['y_limits'],scene['y_limits'])
+            self.assertEqual(saved['lines'][3]['clip_y'],scene['lines'][3]['clip_y']);self.assertIn('clipPath',path.read_text())
+        np.testing.assert_allclose(w.box.viewRange(),viewport);self.assertIsNone(w.result)
+        for source,original in zip(w.project.spectra,before):np.testing.assert_array_equal(source.arrays['processed'],original)
+        w.fig_stack_preserve_y.setChecked(False)
+        full=w.publication_view_scene(w.figure_options());self.assertGreater(full['y_limits'][1],6000)
+        w.apply_figure_options(FigureOptions(stack_preserve_y=True));self.assertTrue(w.fig_stack_preserve_y.isChecked())
     def test_local_alignment_zoom_is_explicitly_unavailable_instead_of_roi_fallback(self):
         w=self.w;w.project.settings['alignment']='local';w.result=analyze(w.project);w.mode.setCurrentText('C');w.view.setCurrentIndex(w.view.findData('means'))
         w.region.setCurrentText('Combined API');w.draw();self.assertTrue(w._view_lines)

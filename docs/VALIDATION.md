@@ -1,6 +1,6 @@
-# Verification status for version 0.1.6
+# Verification status for version 0.1.7
 
-On 2026-12-16, **83 automated tests passed** using the project-local Python 3.12
+On 2026-12-16, **85 automated tests passed** using the project-local Python 3.12
 environment on Windows x64. Command: `python -m unittest discover -s tests -q`.
 
 This distribution uses existing system Python 3.12 x64. Dependencies are installed
@@ -64,3 +64,13 @@ preview/save scenes and panel-controlled raster dimensions. Additional cases
 cover automatic spacing using in-window amplitudes, disjoint paths, optional
 baseline overlays, processed arrays after D analysis, no double-offset of an
 already stacked live view, unchanged project/results, and legacy named-ROI stacks.
+
+Intensity-zoom regressions keep a -2..40 viewport despite an in-range 6000-unit
+peak: six curves at offset 10 produce an aggregate -2..90 axis and independent
+artist clip windows. Numerical arrays retain the full peak values. Checks cover
+automatic spacing from the Y window, explicit full-amplitude opt-out, SVG clipping,
+preview/file identity, unchanged interactive axes and processed export without A–D.
+Private real-project verification reproduces the six-spectrum WATERGATE scenario
+at 1.2..4.2 ppm, -2.5..40.5 a.u., offsets 10 and automatic 47.3. All processed
+arrays and the original project checksum remain unchanged. No real-data images
+or project files are included in the repository or public archive.

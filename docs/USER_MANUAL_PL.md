@@ -1,6 +1,6 @@
 # NMR Similarity Lab — instrukcja
 
-Wersja 0.1.6. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
+Wersja 0.1.7. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
 oraz opcjonalną prywatną paczkę z projektem sześciu widm WATERGATE.
 
 ## Pierwsze uruchomienie paczki RAR
@@ -573,8 +573,8 @@ rodzaju i jednostek analizy. Dla zakresu **Aktualny widok (zoom)** dostępne są
 - **Bieżący widok widm** — zapis aktualnych krzywych i obu zakresów osi, w tym
   średnich grupowych, obwiedni i panelu reszt, jeśli wyświetla je widok.
 - **stacked** — tworzy stack pojedynczych, widocznych próbek w aktualnym zoomie ppm.
-  Działa również wtedy, gdy ekran pokazuje średnie grupowe. Skala pionowa jest
-  dopasowywana do rozsuniętych widm, aby wcześniej ustawiony zoom Y ich nie obcinał.
+  Działa również wtedy, gdy ekran pokazuje średnie grupowe. Domyślnie zachowuje
+  okno intensywności każdego widma i przesuwa te okna razem z krzywymi.
 
 ### Jak zapisać stack aktualnego obszaru
 
@@ -583,11 +583,27 @@ rodzaju i jednostek analizy. Dla zakresu **Aktualny widok (zoom)** dostępne są
 2. W zakładce **Eksport**, w polu **Rodzaj wykresu**, wybierz **stacked**.
 3. Ustaw **Odstęp w eksporcie (0 = auto dla zoomu)**. Dodatnia wartość jest
    dokładnym odstępem w jednostkach intensywności aktualnych danych. Wartość 0
-   dobiera odstęp na podstawie amplitud w wyświetlanym przedziale; duży pik poza
-   zoomem nie zwiększa odstępu.
-4. Ustaw rozmiar, DPI i pozostałe opcje w tej samej zakładce. Kliknij **Podgląd**,
+   dobiera odstęp z wysokości widocznego okna osi Y, gdy zachowujesz zoom intensywności.
+4. Pozostaw włączone **Zachowaj zoom intensywności w stacku**. Jeśli na ekranie
+   oś Y obejmuje np. od -2 do 40 a.u., każde widmo zachowa takie okno przed
+   rozsunięciem. Piki o wysokości kilku tysięcy pozostaną poza kadrem, jak na
+   ekranie. Program nie dopasuje do nich skali i nie spłaszczy drobnych sygnałów.
+   Przy odstępie 10 sześć okien obejmie łącznie -2 do 90 a.u. Duży ręczny odstęp,
+   np. 500, zostawia dużo pustego miejsca; wybierz 0, jeśli chcesz dobrać go do zoomu.
+5. Ustaw rozmiar, DPI i pozostałe opcje w tej samej zakładce. Kliknij **Podgląd**,
    a następnie **Eksport PNG TIFF SVG PDF**. Obie funkcje używają tego samego
    zakresu, odstępu i ustawień. Eksport powstaje na białym tle.
+
+Wyłącz **Zachowaj zoom intensywności w stacku**, jeśli chcesz pokazać pełne
+wysokości wszystkich pików w bieżącym przedziale ppm. Wtedy oś Y dopasowuje się
+do pełnych amplitud, a odstęp 0 wynika z ich rozpiętości. Duży pik może w takim
+widoku wizualnie spłaszczyć drobniejsze sygnały.
+
+Zachowanie zoomu jest wyłącznie kadrowaniem każdego widma: dane nie są obcinane
+liczbowo, zerowane, normalizowane ani ograniczane do płaskiego poziomu. Wierzchołki
+poza oknem nie są rysowane i nie przechodzą przez sąsiednie okna stacku. Łączna
+oś Y uwzględnia pionowe odstępy; nie jest to ponowna zmiana intensywności próbek.
+Zmiana podglądu nie zmienia też zakresu osi w zakładce Widma.
 
 Stack bierze dane przetworzone dla widoków **Widma przetworzone** i **Widma
 przetworzone — rozsunięte**; dla widoków analitycznych używa danych wybranego

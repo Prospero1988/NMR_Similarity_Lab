@@ -1,5 +1,18 @@
 # Changes
 
+## 0.1.7 — 2026-12-16
+
+- Preserve the intensity viewport by default in current-range stacked exports.
+  Version 0.1.6 fitted Y to full peak heights, flattening small signals when tall
+  peaks had deliberately been zoomed off-screen in the interactive spectrum.
+- Translate and independently clip each spectrum's Y window with its offset;
+  extend the aggregate axis only by these offsets. Clip rendering artists without
+  altering numerical arrays, flattening peaks or joining across removed points.
+- Base automatic spacing on the visible Y-window height. Add an explicit switch
+  to restore full-amplitude fitting when desired; keep preview and file identical.
+- Add regressions with a 6000-unit peak and a -2..40 intensity viewport; verify
+  real six-spectrum WATERGATE exports privately without modifying the project.
+
 ## 0.1.6 — 2026-12-16
 
 - Fix Export-tab stacked figures for Current view (zoom): honour the selected

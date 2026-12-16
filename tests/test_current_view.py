@@ -39,7 +39,7 @@ class CurrentViewTests(unittest.TestCase):
         scene=self.scene();scene['x_limits']=[.54321,.54329]
         ax=render_current_view(scene).axes[0];formatter=ax.xaxis.get_major_formatter()
         self.assertNotEqual(formatter(.54321),formatter(.54329))
-    def test_stack_rebuilds_curves_fits_y_and_preserves_input(self):
+    def test_stack_rebuilds_curves_translates_viewports_and_preserves_input(self):
         scene=self.scene();curve=scene['lines'][0];curve['mask']=np.ones(2001,bool);curve['mask'][900:1100]=False
         overlay={**curve,'y':curve['y']+1,'label':'Before baseline'}
         curves=[curve,{**curve,'overlays':[overlay]}];original=curve['y'].copy()
@@ -47,16 +47,31 @@ class CurrentViewTests(unittest.TestCase):
         self.assertEqual(len(stacked['lines']),6)  # two segments per source/overlay
         np.testing.assert_array_equal(stacked['lines'][2]['y'],original[:900]+20)
         np.testing.assert_allclose(stacked['lines'][4]['y'],original[:900]+21)
-        self.assertEqual(stacked['x_limits'],scene['x_limits']);self.assertGreater(stacked['y_limits'][1],26)
+        self.assertEqual(stacked['x_limits'],scene['x_limits']);self.assertEqual(stacked['y_limits'],[1,26])
+        self.assertEqual(stacked['lines'][4]['clip_y'],[21,26])
         np.testing.assert_array_equal(curve['y'],original);self.assertEqual(scene['y_limits'],[1,6])
         self.assertFalse(any(np.any((line['x']>.45)&(line['x']<.549)) for line in stacked['lines']))
-    def test_automatic_stack_uses_zoom_amplitude_and_rejects_empty_range(self):
+    def test_automatic_stack_uses_y_window_and_rejects_empty_range(self):
         scene=self.scene();curve=scene['lines'][0];curve['y'][0]=1e6
         stacked=stack_view_scene([curve,curve],scene)
-        self.assertGreater(stacked['stack_offset'],0);self.assertLess(stacked['stack_offset'],4)
+        self.assertAlmostEqual(stacked['stack_offset'],5.5)
         scene['x_limits']=[2,3]
         with self.assertRaises(ValueError):stack_view_scene([curve],scene)
         with self.assertRaises(ValueError):stack_view_scene([curve],scene,-1)
+    def test_tall_in_range_peak_does_not_reset_zoom_or_invade_next_spectrum(self):
+        scene=self.scene();scene['x_limits']=[.1,.9];scene['y_limits']=[-2,40]
+        curve=scene['lines'][0];curve['y'][1000]=6000;original=curve['y'].copy()
+        stacked=stack_view_scene([curve]*6,scene,10)
+        self.assertEqual(stacked['y_limits'],[-2,90]);self.assertEqual(stacked['lines'][3]['clip_y'],[28,70])
+        fig=render_current_view(stacked);ax=fig.axes[0];fig.canvas.draw()
+        np.testing.assert_array_equal(ax.lines[3].get_ydata(),original+30)
+        np.testing.assert_allclose(ax.lines[3].get_clip_box().extents,
+            [*ax.transData.transform((.9,28)),*ax.transData.transform((.1,70))])
+        self.assertEqual(scene['y_limits'],[-2,40]);np.testing.assert_array_equal(curve['y'],original)
+        automatic=stack_view_scene([curve]*6,scene)
+        self.assertAlmostEqual(automatic['stack_offset'],46.2)
+        full=stack_view_scene([curve]*6,scene,10,preserve_y=False)
+        self.assertGreater(full['y_limits'][1],6000);self.assertNotIn('clip_y',full['lines'][0])
 
 
 if __name__=='__main__':unittest.main()

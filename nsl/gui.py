@@ -341,6 +341,9 @@ class Window(W.QMainWindow):
         self.fig_grid=W.QCheckBox(tr('Grid','Siatka'));f.addRow(self.fig_grid)
         self.fig_transparent=W.QCheckBox(tr('Transparent background','Przezroczyste tło'));f.addRow(self.fig_transparent)
         self.fig_y=W.QCheckBox(tr('Intensity axis','Oś intensywności'));self.fig_y.setChecked(True);f.addRow(self.fig_y)
+        self.fig_stack_preserve_y=W.QCheckBox(tr('Preserve intensity zoom in stack','Zachowaj zoom intensywności w stacku'));self.fig_stack_preserve_y.setChecked(True)
+        self.fig_stack_preserve_y.setToolTip(tr('Keep the displayed Y window for each spectrum; peaks outside it stay clipped. Uncheck to fit full peak heights.',
+            'Zachowuje okno osi Y dla każdego widma; wyższe piki pozostają poza kadrem. Wyłącz, aby dopasować skalę do pełnych wysokości pików.'));f.addRow(self.fig_stack_preserve_y)
         self.fig_panel=W.QLineEdit();f.addRow(tr('Panel label','Oznaczenie panelu'),self.fig_panel)
         button(tr('Advanced figure settings…','Zaawansowane ustawienia wykresu…'),self.advanced_figure,f)
         button(tr('Single column preset','Preset jednej kolumny'),lambda:self.apply_figure_options(FigureOptions.single_column()),f)
@@ -1007,6 +1010,7 @@ class Window(W.QMainWindow):
             item.setToolTip(tr('Choose a named ROI for this analytical figure.','Dla tego wykresu analitycznego wybierz nazwany ROI.') if current and key not in ('current_view','stacked') else '')
         if current and self.fig_kind.currentData() not in ('current_view','stacked'):self.fig_kind.setCurrentIndex(self.fig_kind.findData('current_view'))
         self.fig_controls['stack_offset'].setEnabled(self.fig_kind.currentData()=='stacked')
+        if hasattr(self,'fig_stack_preserve_y'):self.fig_stack_preserve_y.setEnabled(current and self.fig_kind.currentData()=='stacked')
     def publication_view_scene(self,options):
         scene=self.current_view_snapshot()
         if self.fig_kind.currentData()!='stacked':return scene
@@ -1029,15 +1033,16 @@ class Window(W.QMainWindow):
                         label=tr('Baseline preview','Podgląd bazy'),color='#facc15',alpha=self.display_alpha.value()))
                 curve['overlays']=overlays
             curves.append(curve)
-        return stack_view_scene(curves,scene,options.stack_offset)
+        return stack_view_scene(curves,scene,options.stack_offset,options.stack_preserve_y)
     def figure_options(self):
         values={k:c.value() for k,c in self.fig_controls.items()};values.update(self.advanced_fig)
-        values.update(dpi=int(self.dpi.currentText()),font_family=self.fig_font.currentFont().family(),legend=self.fig_legend.isChecked(),grid=self.fig_grid.isChecked(),transparent=self.fig_transparent.isChecked(),intensity_axis=self.fig_y.isChecked(),panel_label=self.fig_panel.text())
+        values.update(dpi=int(self.dpi.currentText()),font_family=self.fig_font.currentFont().family(),legend=self.fig_legend.isChecked(),grid=self.fig_grid.isChecked(),transparent=self.fig_transparent.isChecked(),intensity_axis=self.fig_y.isChecked(),panel_label=self.fig_panel.text(),stack_preserve_y=self.fig_stack_preserve_y.isChecked())
         return FigureOptions(**values)
     def apply_figure_options(self,o):
         for k,c in self.fig_controls.items():c.setValue(getattr(o,k))
         self.dpi.setCurrentText(str(o.dpi));self.fig_font.setCurrentFont(G.QFont(o.font_family));self.fig_legend.setChecked(o.legend);self.fig_grid.setChecked(o.grid);self.fig_transparent.setChecked(o.transparent);self.fig_y.setChecked(o.intensity_axis);self.fig_panel.setText(o.panel_label)
-        self.advanced_fig={k:v for k,v in asdict(o).items() if k not in self.fig_controls and k not in ('dpi','font_family','legend','grid','transparent','intensity_axis','panel_label')}
+        self.fig_stack_preserve_y.setChecked(o.stack_preserve_y)
+        self.advanced_fig={k:v for k,v in asdict(o).items() if k not in self.fig_controls and k not in ('dpi','font_family','legend','grid','transparent','intensity_axis','panel_label','stack_preserve_y')}
     def advanced_figure(self):
         keys=('tick_decimals','x_limits','y_limits','legend_location','roi_shading','roi_labels','envelope','colors','rasterize_dense')
         text,ok=W.QInputDialog.getMultiLineText(self,tr('Figure settings','Ustawienia wykresu'),'JSON',json.dumps({k:getattr(self.figure_options(),k) for k in keys},indent=2))
