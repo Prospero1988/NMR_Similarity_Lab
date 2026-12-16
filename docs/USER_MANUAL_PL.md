@@ -526,6 +526,9 @@ i czytelnymi opisami, w formacie PNG, TIFF, SVG lub PDF.
    grubość linii, legendę i widoczność osi intensywności/siatki, a następnie
    wskaż plik docelowy. Ustawienia tego eksportu są zapamiętywane osobno.
 
+Precyzja podpisów osi ppm zwiększa się automatycznie przy wąskim zoomie,
+aby pobliskie wartości nie otrzymywały tych samych zaokrąglonych etykiet.
+
 Zapisywany jest stan krzywych z chwili kliknięcia przycisku. Późniejsze zmiany
 wyboru widm i przetwarzania nie zmieniają rozpoczętego eksportu. Pełne dane są
 przycinane widocznymi zakresami osi podczas renderowania; redukcja liczby

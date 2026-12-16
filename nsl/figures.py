@@ -178,6 +178,9 @@ def render_current_view(scene,options=None):
                         ha='right',va='top',color='#526176',fontsize=max(6,o.font_size-1),clip_on=True)
         _style(ax,o)
         ax.set_xlim(max(scene['x_limits']),min(scene['x_limits']));ax.set_ylim(scene['y_limits'])
+        span=float(np.ptp(scene['x_limits']))
+        decimals=max(o.tick_decimals,min(12,int(np.ceil(-np.log10(span/5))))) if span>0 else o.tick_decimals
+        ax.xaxis.set_major_formatter(FormatStrFormatter(f'%.{decimals}f'))
         if o.legend:
             handles,labels=ax.get_legend_handles_labels()
             if handles:ax.legend(handles,labels,frameon=False,loc=o.legend_location,fontsize=max(6,o.font_size-1))
@@ -185,7 +188,7 @@ def render_current_view(scene,options=None):
             for line in scene['residual']:
                 residual.plot(line['x'],line['y'],color=line['color'],lw=o.line_width)
             _style(residual,o,ppm=False);residual.set_ylabel('y − x');residual.set_xlabel('δ ¹H (ppm)')
-            residual.xaxis.set_major_formatter(FormatStrFormatter(f'%.{o.tick_decimals}f'))
+            residual.xaxis.set_major_formatter(FormatStrFormatter(f'%.{decimals}f'))
             residual.set_ylim(scene['residual_limits']);ax.set_xlabel('')
         return fig
 

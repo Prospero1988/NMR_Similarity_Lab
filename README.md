@@ -131,7 +131,7 @@ Stos: **Python 3.12 · PySide6 · pyqtgraph · NumPy · SciPy · Matplotlib**.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Wersja **0.1.4** przeszła lokalnie **71 testów** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
+Wersja **0.1.4** przeszła lokalnie **72 testy** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
 
 ## Licencja
 

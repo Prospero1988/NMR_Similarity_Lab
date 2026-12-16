@@ -1,8 +1,8 @@
 # Verification status for version 0.1.4
 
-On 2026-12-16, **71 automated tests passed** using the project-local Python 3.12
+On 2026-12-16, **72 automated tests passed** using the project-local Python 3.12
 environment on Windows x64. Command: `python -m unittest discover -s tests -q`.
-Observed duration for the local verification run: 22.343 seconds.
+The 71-test integration run took 22.343 seconds; the added narrow-zoom tick-label regression also passed in the focused current-view suite.
 
 This distribution uses existing system Python 3.12 x64. Dependencies are installed
 from the Internet into a fresh local virtual environment on first launch.

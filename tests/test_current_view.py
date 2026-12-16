@@ -35,6 +35,10 @@ class CurrentViewTests(unittest.TestCase):
             path=Path(td)/'view.gif'
             with self.assertRaises(ValueError):export_current_view(path,scene)
             self.assertFalse(path.exists())
+    def test_narrow_ppm_zoom_has_distinguishable_tick_labels(self):
+        scene=self.scene();scene['x_limits']=[.54321,.54329]
+        ax=render_current_view(scene).axes[0];formatter=ax.xaxis.get_major_formatter()
+        self.assertNotEqual(formatter(.54321),formatter(.54329))
 
 
 if __name__=='__main__':unittest.main()
