@@ -5,7 +5,8 @@ os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from pathlib import Path
 from PySide6 import QtCore as C,QtGui as G,QtWidgets as W
 from PySide6.QtTest import QTest
-from nsl.gui import Window
+from nsl.gui import Window,CURRENT_VIEW
+from copy import deepcopy
 from nsl.demo import demo_project
 from nsl.analysis import analyze
 from nsl.phase_window import PhaseWindow
@@ -121,6 +122,40 @@ class GuiTests(unittest.TestCase):
         for s in self.w.project.spectra:s.visible=False
         self.w.draw()
         with self.assertRaises(ValueError):self.w.current_view_snapshot()
+    def test_zoom_range_shows_full_group_curves_between_rois_and_keeps_metrics(self):
+        w=self.w;w.result=analyze(w.project);result=w.result;records=deepcopy(result.transformations);fingerprint=w.project.fingerprint()
+        w.region.setCurrentText('Phenol');w.view.setCurrentIndex(w.view.findData('means'));self.app.processEvents()
+        limited=w.current_view_snapshot();self.assertTrue(all(np.min(line['x'])>=6.82 for line in limited['lines']))
+        w.box.setRange(xRange=(6.5,8.5),yRange=(-40,1800),padding=0)
+        w.region.setCurrentIndex(w.region.findData(CURRENT_VIEW));self.app.processEvents();scene=w.current_view_snapshot()
+        self.assertEqual(len(scene['lines']),2)
+        self.assertTrue(all(np.any((line['x']>7.2)&(line['x']<7.4)) for line in scene['lines']))
+        np.testing.assert_allclose(scene['x_limits'],[6.5,8.5]);np.testing.assert_allclose(scene['y_limits'],[-40,1800])
+        self.assertEqual(w.analysis_region(),'Phenol');self.assertTrue(all(row['region']=='Phenol' for row in w.results_table.records))
+        self.assertEqual(records,result.transformations);self.assertIs(w.result,result);self.assertEqual(w.project.fingerprint(),fingerprint);self.assertFalse(w._jobs)
+    def test_analytical_export_button_routes_zoom_choice_to_current_view(self):
+        w=self.w;w.result=analyze(w.project);w.view.setCurrentIndex(w.view.findData('means'))
+        w.region.setCurrentIndex(w.region.findData(CURRENT_VIEW));w.box.setRange(xRange=(6.5,8.5),yRange=(-40,1800),padding=0)
+        self.app.processEvents()
+        from nsl.figures import export_current_view
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'full_zoom.svg'
+            with patch('nsl.gui.ViewExportDialog.exec',return_value=W.QDialog.DialogCode.Accepted),patch('nsl.gui.ViewExportDialog.figure_options',return_value=FigureOptions()),patch.object(W.QFileDialog,'getSaveFileName',return_value=(str(path),'SVG (*.svg)')),patch('nsl.gui.export_figure',side_effect=AssertionError('ROI exporter must not handle zoom selection')),patch('nsl.gui.export_current_view',wraps=export_current_view) as export:
+                w.export_figure();self.wait_jobs()
+                scene=export.call_args.args[1]
+                self.assertTrue(all(np.any((line['x']>7.2)&(line['x']<7.4)) for line in scene['lines']))
+                np.testing.assert_allclose(scene['x_limits'],[6.5,8.5]);self.assertTrue(path.exists())
+    def test_zoom_preview_works_without_analysis_and_without_roi_renderer(self):
+        w=self.w;self.assertTrue(w.is_current_view());self.assertIsNone(w.result)
+        with patch('nsl.gui.render',side_effect=AssertionError('ROI renderer must not handle the current view')):
+            w.preview_figure();self.wait_jobs()
+        self.assertFalse(w.preview.pixmap().isNull());self.assertEqual(w.center.currentIndex(),4)
+    def test_local_alignment_zoom_is_explicitly_unavailable_instead_of_roi_fallback(self):
+        w=self.w;w.project.settings['alignment']='local';w.result=analyze(w.project);w.mode.setCurrentText('C');w.view.setCurrentIndex(w.view.findData('means'))
+        w.region.setCurrentText('Combined API');w.draw();self.assertTrue(w._view_lines)
+        w.region.setCurrentIndex(w.region.findData(CURRENT_VIEW));self.assertFalse(w._view_lines)
+        with self.assertRaises(ValueError):w.current_view_snapshot()
+        w.mode.setCurrentText('A');self.assertTrue(w.current_view_snapshot()['lines'])
     def test_baseline_display_switches_are_independent_and_preserve_analysis(self):
         self.baseline_source(enabled=True);self.w.result=analyze(self.w.project);self.w.show_results()
         result=self.w.result;fingerprint=self.w.project.fingerprint();generation=self.w.generation

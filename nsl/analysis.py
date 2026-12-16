@@ -230,6 +230,16 @@ def analyze(project):
                     _qc(result,'warning','INTERPOLATION_CONTEXT',f'Mode {mode}, {name}: at least one round-trip RMSE is >= the group-mean RMSE. Inspect interpolation error.')
         result.modes[mode]=dict(regions=mode_regions,normalization=norm_method if do_norm else 'none',
             alignment=p.settings['alignment'] if do_align else 'none',scope=level)
+        if local_cache:
+            result.modes[mode]['full_view_error']='Local ROI alignment does not define a continuous spectrum outside the ROIs.'
+        else:
+            # Presentation-only data: reuse the already transformed full arrays.
+            # Do not extend ROI metrics or refit normalization/alignment on zoom.
+            first=next(iter(mode_regions.values()));display_mask=supported.copy()
+            for value in first['values'].values():display_mask&=np.isfinite(value)
+            segment_ids=np.full(len(grid),-1,dtype=int)
+            for i,index in enumerate(runs(display_mask)):segment_ids[index]=i
+            result.modes[mode]['full_view']={**first,'mask':display_mask,'segments':segment_ids}
         if level=='group' and (do_norm or do_align):_qc(result,'info','GROUP_SCOPE',f'Mode {mode}: only group means are transformed. Individual/preparation comparisons remain original. Preparation variability envelopes are omitted for transformed group means.')
     _qc(result,'warning','INTERPRETATION','Similarity metrics and within-group descriptive variability do not establish identity, equivalence, a validated acceptance interval or regulatory acceptance. Shifts do not uniquely identify pH changes.')
     return result

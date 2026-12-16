@@ -1,8 +1,8 @@
-# Verification status for version 0.1.4
+# Verification status for version 0.1.5
 
-On 2026-12-16, **72 automated tests passed** using the project-local Python 3.12
+On 2026-12-16, **78 automated tests passed** using the project-local Python 3.12
 environment on Windows x64. Command: `python -m unittest discover -s tests -q`.
-The 71-test integration run took 22.343 seconds; the added narrow-zoom tick-label regression also passed in the focused current-view suite.
+The local integration run took 28.194 seconds.
 
 This distribution uses existing system Python 3.12 x64. Dependencies are installed
 from the Internet into a fresh local virtual environment on first launch.
@@ -52,3 +52,8 @@ product equivalence remain analyst responsibilities. The historical 268K FFT
 convention is unresolved. DOCX generation/figure placement is checked structurally;
 complete native pagination/appearance across Office versions is not certified.
 PDF is a figure format; report PDF conversion is an external operation.
+
+Full-view regression checks cover supported points between disjoint ROIs in all
+global modes, unchanged ROI point counts, explicit local-alignment limitations,
+zoom preservation when switching ranges, unchanged transformation records,
+legacy export/preview routing and preview without an analytical result.

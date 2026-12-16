@@ -116,6 +116,21 @@ class AnalysisTests(unittest.TestCase):
         ra=next(r for r in a.rows if r['mode']=='B' and r['region']=='Combined' and r['kind']=='group_mean')
         rb=next(r for r in b.rows if r['mode']=='B' and r['region']=='Combined' and r['kind']=='group_mean')
         self.assertNotAlmostEqual(ra['rmse'],rb['rmse'])
+    def test_full_view_keeps_points_between_rois_without_extending_metrics(self):
+        p=project(amplitude=1.2,shift=.01);r=analyze(p)
+        gap=(r.grid>3.5)&(r.grid<5.5)
+        for mode in 'ABCD':
+            data=r.modes[mode]['full_view'];self.assertTrue(data['mask'][gap].all())
+            self.assertFalse(r.modes[mode]['regions']['Combined']['mask'][gap].any())
+            for value in data['values'].values():self.assertTrue(np.isfinite(value[data['mask']]).all())
+        self.assertEqual({row['region'] for row in r.rows},{'Left','Right','Combined'})
+        self.assertTrue(all(row['n']==4002 for row in r.rows if row['region']=='Combined'))
+    def test_local_alignment_does_not_invent_full_spectrum_alignment(self):
+        p=project();p.settings['alignment']='local';r=analyze(p)
+        for mode in 'CD':
+            self.assertNotIn('full_view',r.modes[mode]);self.assertIn('full_view_error',r.modes[mode])
+            self.assertIn('Combined',r.modes[mode]['regions'])
+        for mode in 'AB':self.assertIn('full_view',r.modes[mode])
     def test_invalid_mode_no_silent_fallback(self):
         p=project();p.settings.update(normalization='tsp',tsp_validated=False,tsp_region=[1,3]);r=analyze(p)
         self.assertIn('error',r.modes['B']);self.assertNotIn('error',r.modes['A']);self.assertNotIn('error',r.modes['C'])

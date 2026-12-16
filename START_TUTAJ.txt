@@ -1,4 +1,4 @@
-NMR SIMILARITY LAB 0.1.4 — WINDOWS x64
+NMR SIMILARITY LAB 0.1.5 — WINDOWS x64
 
 1. Wypakuj CAŁY folder z archiwum. Nie uruchamiaj programu z wnętrza RAR.
 2. W systemie musi być Python 3.12 x64. Uruchom Start_NMR_Similarity_Lab.bat.

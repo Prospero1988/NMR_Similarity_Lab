@@ -1,5 +1,15 @@
 # Changes
 
+## 0.1.5 — 2026-12-16
+
+- Add the default Current view (zoom) range next to named ROIs. Analytical plots
+  now retain the complete supported spectrum, including points between ROIs.
+- Preserve viewport limits when switching ranges and route publication preview
+  and export to the frozen current-view scene when this range is selected.
+- Reuse existing A–D transformations without refitting on zoom; keep numerical
+  results scoped to the labelled analytical ROI. Local C/D alignment explicitly
+  remains segmented and cannot masquerade as a continuous full-spectrum shift.
+
 ## 0.1.4 — 2026-12-16
 
 - Export the current spectrum view on a white publication canvas, including only

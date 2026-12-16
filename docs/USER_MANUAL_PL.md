@@ -1,6 +1,6 @@
 # NMR Similarity Lab — instrukcja
 
-Wersja 0.1.4. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
+Wersja 0.1.5. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
 oraz opcjonalną prywatną paczkę z projektem sześciu widm WATERGATE.
 
 ## Pierwsze uruchomienie paczki RAR
@@ -503,6 +503,24 @@ implementacji ani nie ustanawia kryteriów równoważności badanych produktów.
 
 ## Zapis bieżącego widoku widm
 
+W liście zakresów nad wykresem wybierz **Aktualny widok (zoom)** — to domyślna
+pozycja obok nazw ROI i Combined ROI. W tej pozycji wykres pokazuje pełne krzywe
+w widocznym zakresie osi, również pomiędzy regionami. Przykładowo zoom 6,5–8,5 ppm
+obejmuje cały ten przedział, a nie tylko fenol i fragment ROI aromatycznego.
+W widokach analitycznych wybranie nazwanego ROI ponownie ogranicza krzywe
+do jego maski. Widma przetworzone zachowują swój pełny zakres danych.
+
+Zakres zoomu jest zakresem prezentacji. Nie wyznacza nowych czynników normalizacji,
+nie dopasowuje ponownie przesunięć i nie zastępuje ROI w obliczeniach. Wyniki
+liczbowe, macierz oraz diagnostyka nadal dotyczą ostatnio wybranego analitycznego
+ROI (domyślnie Combined API); jego nazwa jest podana w komunikacie nad wykresem
+i w kolumnie ROI tabeli. Kliknięcie wyniku tabeli wybiera jego właściwy ROI.
+
+Aktualny widok jest dostępny dla A/B oraz globalnego wyrównania C/D. Lokalne
+wyrównanie C/D definiuje osobne segmenty ROI, nie ciągłe przekształcenie pomiędzy
+nimi. Program zgłasza wtedy niedostępność pełnego widoku i nie zastępuje go
+po cichu widmem bez wyrównania. Wybierz wyrównanie globalne, A/B albo nazwany ROI.
+
 **Zapisz bieżący widok…** nad wykresem zapisuje krzywe faktycznie wyświetlane
 w zakładce Widma. Ta sama funkcja jest dostępna na początku zakładki Eksport.
 Nie wymaga uruchomienia Oblicz A–D i działa również dla widm przetworzonych.
@@ -518,6 +536,7 @@ i czytelnymi opisami, w formacie PNG, TIFF, SVG lub PDF.
    w **Odstęp widoku**. Rozsunięcie nie normalizuje intensywności i nie zmienia analizy.
 3. Ustaw zoom ppm i skalę pionową. Eksport zachowa aktualne zakresy obu osi,
    kolejność, kolory, przezroczystość oraz rozsunięcie widocznych krzywych.
+   Przy **Aktualny widok (zoom)** zachowane są również odcinki pomiędzy ROI.
 4. Nad wykresem niezależnie ustaw **Obszary ROI**, **Podpisy ROI**,
    **Pokaż obszary bazy** oraz **Widmo przed korekcją bazy**. Wyłączone elementy
    nie trafią do zapisu. Podpisy można zachować przy ukrytych obszarach i odwrotnie.
@@ -551,6 +570,10 @@ interakcji i nie są elementami dokumentacyjnego eksportu.
 Sekcja **Eksport wykresów analitycznych A–D** generuje wykres według wybranego
 rodzaju i jednostek analizy. Do zapisania widm zgodnych z bieżącym wyborem
 widoczności używaj **Zapisz bieżący widok…**.
+Gdy wybrano **Aktualny widok (zoom)**, przyciski **Podgląd** i eksportu
+wykresu w zakładce Eksport również korzystają z bieżącego widoku, zamiast
+przekazywać nazwę ROI do rendererów analitycznych. Eksport seryjny w tym zakresie
+otwiera zapis pojedynczego widoku; do serii ROI wybierz nazwany region.
 Ustaw format fizyczny, DPI, font, linie i opcje osi. Podgląd używa tego samego
 renderera. Presety jednej/dwóch kolumn można uzupełnić własnymi ustawieniami
 w projekcie. Dostępny jest eksport seryjny ROI i trybów.

@@ -78,6 +78,10 @@ Oba podglądy są domyślnie wyłączone, a program zapamiętuje wybór. Wejści
 
 ## Zapis tego, co widzisz na wykresie
 
+W liście zakresów wybierz **Aktualny widok (zoom)**. Wykres i zapis obejmą cały
+widoczny przedział ppm, również pomiędzy ROI. Nazwane ROI pozostają osobnymi
+opcjami. Zoom nie zmienia dopasowań A–D ani zakresów metryk analitycznych.
+
 Przycisk **Zapisz bieżący widok…** zachowuje widoczne widma, zoom obu osi,
 kolory i pionowe odstępy. Tworzy wykres na białym tle do dokumentacji w formacie
 PNG/TIFF/SVG/PDF, z ustawieniami rozmiaru, DPI, fontów i legendy. Korzysta z pełnych
@@ -131,7 +135,7 @@ Stos: **Python 3.12 · PySide6 · pyqtgraph · NumPy · SciPy · Matplotlib**.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Wersja **0.1.4** przeszła lokalnie **72 testy** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
+Wersja **0.1.5** przeszła lokalnie **78 testów** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
 
 ## Licencja
 

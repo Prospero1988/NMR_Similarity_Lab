@@ -21,8 +21,10 @@ from .grid import runs
 from .storage import save_project,load_project,save_configuration
 from .batch import BASELINE_KEYS,copy_processing_options
 from .startup import application_settings,remember_project,startup_project
-from .figures import FigureOptions,render,figure_bytes,export_figure,batch_export,export_current_view
+from .figures import FigureOptions,render,figure_bytes,export_figure,batch_export,export_current_view,render_current_view
 from . import reports
+
+CURRENT_VIEW='__current_view__'
 
 THEME='''
 QWidget {background:#121b29;color:#dce5f2;font-family:Segoe UI;font-size:10pt;}
@@ -170,7 +172,7 @@ class Window(W.QMainWindow):
     def __init__(self,project=None):
         super().__init__();self.project=project or Project();self.result=None;self.path=None;self.dirty=False
         self.undo_stack=[];self.redo_stack=[];self.generation=0;self._filling=False;self._jobs=set();self.selected_id='';self.selected_pair=None;self._process_serial={};self._calculate_when_ready=False;self.baseline_source_id='';self.batch_buttons=[]
-        self.pool=C.QThreadPool(self);self.pool.setMaxThreadCount(1);self.settings=application_settings()
+        self.pool=C.QThreadPool(self);self.pool.setMaxThreadCount(1);self.settings=application_settings();self._analysis_region='Combined API'
         self.resize(1600,980);self.setMinimumSize(1150,720);self.setStyleSheet(THEME)
         self._build();self.refresh();self.update_title()
 
@@ -202,7 +204,8 @@ class Window(W.QMainWindow):
         for value,label in [('processed',tr('Processed spectra','Widma przetworzone')),('processed_stacked',tr('Processed spectra — stacked','Widma przetworzone — rozsunięte')),('original',tr('Original / transformed','Oryginalne / przekształcone')),('individual',tr('Individual analysis spectra','Widma indywidualne analizy')),('means',tr('Group means','Średnie grup')),('stacked',tr('Analysis spectra — stacked','Widma analizy — rozsunięte')),('difference',tr('Difference y − x','Różnica y − x')),('absolute',tr('Absolute residual','Różnica bezwzględna')),('squared',tr('Squared residual','Kwadrat różnicy')),('variability',tr('Mean ± SD','Średnia ± SD')),('minmax',tr('Mean and min–max','Średnia i min–max'))]:self.view.addItem(label,value)
         self.view.currentIndexChanged.connect(self.view_changed);row.addWidget(self.view)
         self.mode=W.QComboBox();self.mode.addItems(['A','B','C','D']);self.mode.currentIndexChanged.connect(self.show_results);row.addWidget(self.mode)
-        self.region=W.QComboBox();self.region.currentIndexChanged.connect(self.show_results);row.addWidget(self.region,1)
+        self.region=W.QComboBox();self.region.currentIndexChanged.connect(self.region_changed);row.addWidget(self.region,1)
+        self.region.setToolTip(tr('Current view shows the complete zoom range, including points between ROIs. Named ROIs restrict the plotted curves.','Aktualny widok pokazuje cały zakres zoomu, również pomiędzy ROI. Nazwany ROI ogranicza rysowane krzywe do tego regionu.'))
         self.full_button=button(tr('Full [F]','Całość [F]'),self.full_spectrum,row)
         self.save_view_button=button(tr('Save current view…','Zapisz bieżący widok…'),self.save_current_view,row)
         tools_row=W.QHBoxLayout();ov.addLayout(tools_row)
@@ -456,8 +459,10 @@ class Window(W.QMainWindow):
         if not self.project.settings['grid_reference_id'] and self.project.spectra:self.project.settings['grid_reference_id']=self.project.spectra[0].id
         self.reference.setCurrentIndex(self.reference.findData((self.project.settings['reference_kind'],self.project.settings['reference_id'])))
         self.grid_reference.setCurrentIndex(self.grid_reference.findData(self.project.settings['grid_reference_id']))
-        self.region.blockSignals(True);old=self.region.currentText();self.region.clear();self.region.addItems([r.name for r in self.project.rois if r.enabled and r.kind=='analysis']+list(self.project.combined))
-        self.region.setCurrentIndex(max(0,self.region.findText(old or 'Combined API')));self.region.blockSignals(False)
+        self.region.blockSignals(True);old=self.region.currentText();current_view=self.is_current_view();self.region.clear()
+        self.region.addItem(tr('Current view (zoom)','Aktualny widok (zoom)'),CURRENT_VIEW)
+        self.region.addItems([r.name for r in self.project.rois if r.enabled and r.kind=='analysis']+list(self.project.combined))
+        self.region.setCurrentIndex(0 if current_view or not old else max(0,self.region.findText(old)));self.region.blockSignals(False)
         self.roi_table.blockSignals(True);self.roi_table.setRowCount(len(self.project.rois))
         for i,r in enumerate(self.project.rois):
             for j,v in enumerate((r.name,r.low,r.high,r.kind,'1' if r.enabled else '0')):self.roi_table.setItem(i,j,W.QTableWidgetItem(str(v)))
@@ -658,6 +663,8 @@ class Window(W.QMainWindow):
             if s.diagnostics.get('warnings'):text+=' · '+s.diagnostics['warnings'][0]
         elif s and mode=='reference':text=tr('Move the vertical cursor to the reference signal in ','Ustaw pionowy kursor na sygnale odniesienia na widmie ')+s.name+tr(' and click. The line position will be assigned to the target ppm value.',' i kliknij. Położenie linii otrzyma wartość ustawioną w polu Cel [ppm].')
         else:text=tr('Zoom: drag to select ppm range; double-click to restore the full spectrum.','Zoom: przeciągnij, aby powiększyć zakres ppm; dwuklik przywraca całe widmo.') if mode=='zoom' else ''
+        if self.is_current_view():
+            text+=('\n' if text else '')+tr('Plot: complete zoom range. ROI results/diagnostics: ','Wykres: cały zakres zoomu. Wyniki i diagnostyka ROI: ')+self.analysis_region()
         self.tool_hint.setText(text);self.tool_hint.setVisible(bool(text))
 
     def full_spectrum(self):
@@ -778,13 +785,32 @@ class Window(W.QMainWindow):
     def require_result(self):
         try:reports.current(self.project,self.result);return True
         except Exception as exc:self.error(exc);return False
+    def is_current_view(self):return self.region.currentData()==CURRENT_VIEW
+    def analysis_region(self):
+        names=[self.region.itemText(i) for i in range(self.region.count()) if self.region.itemData(i)!=CURRENT_VIEW]
+        if not self.is_current_view() and self.region.currentText() in names:return self.region.currentText()
+        return self._analysis_region if self._analysis_region in names else 'Combined API' if 'Combined API' in names else next(iter(names),'')
+    def region_changed(self):
+        if not self.is_current_view():self._analysis_region=self.region.currentText()
+        self.show_results()
     def active_data(self):
         if self.result is None:return None
         mode=self.result.modes.get(self.mode.currentText(),{})
-        return mode.get('regions',{}).get(self.region.currentText())
+        return mode.get('regions',{}).get(self.analysis_region())
+    def plot_data(self):
+        if not self.is_current_view():return self.active_data()
+        if self.result is None:return None
+        mode=self.result.modes.get(self.mode.currentText(),{})
+        if 'error' in mode:raise ValueError(mode['error'])
+        if 'full_view_error' in mode:
+            raise ValueError(tr('Local ROI alignment has no continuous spectrum between ROIs. Choose global alignment or mode A/B.',
+                                'Wyrównanie lokalne nie tworzy ciągłego widma pomiędzy ROI. Wybierz wyrównanie globalne albo tryb A/B.'))
+        if 'full_view' not in mode:raise ValueError(tr('Recalculate A–D to load the full spectrum view.','Przelicz A–D, aby udostępnić pełny widok widma.'))
+        return mode['full_view']
     def show_results(self,*_):
         if self.result is None:self.draw();return
-        region=self.region.currentText();rows=[r for r in self.result.rows if r['region']==region]
+        region=self.analysis_region();rows=[r for r in self.result.rows if r['region']==region]
+        self.results_table.setToolTip(tr('Analytical ROI: ','Analityczny ROI: ')+region)
         priority={'group_mean':0,'within_preparation':1,'reference_vs_all':2,'individual':3,'between_preparation':4}
         rows.sort(key=lambda r:(priority.get(r['kind'],9),r['mode']))
         self.results_table.fill(rows,[('mode','Mode'),('kind','Comparison'),('region','ROI'),('x_label','x'),('y_label','y'),('n','Points'),('pearson','Pearson'),('cosine','Cosine'),('rmse','RMSE'),('mad','MAD'),('mad_pct','MAD %'),('denominator','A_ref'),('undefined','Undefined')])
@@ -838,12 +864,16 @@ class Window(W.QMainWindow):
     def draw(self,*_):
         if not hasattr(self,'plot'):return
         self.sync_plot_tools()
-        self.plot.clear();self.reference_cursor=None;self.fid_plot.clear();self.residual_plot.clear();self.residual_plot.hide();self.box.split_regions={};view=self.view.currentData();s=self.selected_spectrum();data=self.active_data()
+        self.plot.clear();self.reference_cursor=None;self.fid_plot.clear();self.residual_plot.clear();self.residual_plot.hide();self.box.split_regions={};view=self.view.currentData();s=self.selected_spectrum();self._plot_error=''
+        try:data=self.plot_data() if view not in ('processed','processed_stacked') else None
+        except ValueError as exc:data=None;self._plot_error=str(exc)
         self.baseline_region_items=[];self.before_baseline_items=[];self.roi_label_items=[]
         self._view_lines=[];self._view_bands=[];self._view_regions=[];self._view_residual=[]
-        processed=view in ('processed','processed_stacked') or data is None
+        processed=view in ('processed','processed_stacked') or data is None and not self._plot_error
         self.show_before_baseline.setEnabled(bool(s and s.options['baseline_enabled'] and processed))
-        if not processed:
+        if self._plot_error:
+            self.cursor.setText(self._plot_error);self.tool_hint.setText(self.tool_hint.text()+'\n'+self._plot_error);self.tool_hint.show()
+        elif not processed:
             values=data['values'];mask=data['mask'];x=self.result.grid;segments=data['segments'];groups=[k for k in values if k.startswith('group:')]
             if self.result.reference in groups:groups=[self.result.reference]+[key for key in groups if key!=self.result.reference]
             pair=self.selected_pair if self.selected_pair and all(k in values for k in self.selected_pair) else tuple(groups[:2])
@@ -934,7 +964,7 @@ class Window(W.QMainWindow):
 
     def draw_diagnostics(self):
         if not self.require_result():return
-        self.draw_matrix();kind=self.diag_kind.currentData();mode=self.mode.currentText();region=self.region.currentText();result=self.result;o=FigureOptions(width_mm=200,height_mm=110,dpi=150)
+        self.draw_matrix();kind=self.diag_kind.currentData();mode=self.mode.currentText();region=self.analysis_region();result=self.result;o=FigureOptions(width_mm=200,height_mm=110,dpi=150)
         data=self.active_data()
         if data is None:return
         ids=[k for k in data['values'] if ':' not in k] if kind in ('pca','clustering') else None
@@ -943,6 +973,7 @@ class Window(W.QMainWindow):
     def set_image(self,label,blob):
         pix=G.QPixmap();pix.loadFromData(blob);label.setPixmap(pix.scaledToWidth(min(1100,max(600,self.center.width()-30)),C.Qt.TransformationMode.SmoothTransformation))
     def current_view_snapshot(self):
+        if self._plot_error:raise ValueError(self._plot_error)
         if not self._view_lines:raise ValueError(tr('No visible spectral curves. Select spectra in the left panel.','Brak widocznych krzywych. Włącz widma w lewym panelu.'))
         limits=self.box.viewRange()
         return deepcopy(dict(lines=self._view_lines,bands=self._view_bands,regions=self._view_regions,residual=self._view_residual,
@@ -986,16 +1017,23 @@ class Window(W.QMainWindow):
         name,ok=W.QInputDialog.getItem(self,tr('Figure preset','Preset wykresu'),'Preset',list(self.project.figure_presets),0,False)
         if ok:self.apply_figure_options(FigureOptions(**self.project.figure_presets[name]))
     def preview_figure(self):
+        if self.is_current_view():
+            try:scene=self.current_view_snapshot();o=self.figure_options()
+            except Exception as exc:self.error(exc);return
+            self.run_job(tr('Rendering current view','Rysowanie aktualnego widoku'),lambda:figure_bytes(render_current_view(scene,o),o),
+                         lambda blob:(self.set_image(self.preview,blob),self.center.setCurrentIndex(4)));return
         if not self.require_result():return
         o=self.figure_options();result=self.result;mode=self.mode.currentText();region=self.region.currentText();kind=self.fig_kind.currentData()
         self.run_job(tr('Rendering publication preview','Rysowanie podglądu publikacyjnego'),lambda:figure_bytes(render(result,mode,region,kind,o),o),lambda blob:(self.set_image(self.preview,blob),self.center.setCurrentIndex(4)))
     def export_figure(self):
+        if self.is_current_view():self.save_current_view();return
         if not self.require_result():return
         path,_=W.QFileDialog.getSaveFileName(self,tr('Export figure','Eksport wykresu'),str(self.output_dir()/'figure.png'),'PNG (*.png);;TIFF (*.tiff);;SVG (*.svg);;PDF (*.pdf)')
         if path:
             result=self.result;mode=self.mode.currentText();region=self.region.currentText();kind=self.fig_kind.currentData();o=self.figure_options()
             self.run_job(tr('Exporting figure','Eksport wykresu'),lambda:export_figure(path,result,mode,region,kind,o),lambda p:self.log.appendPlainText(str(p)))
     def batch_figures(self):
+        if self.is_current_view():self.save_current_view();return
         if not self.require_result():return
         path=W.QFileDialog.getExistingDirectory(self,tr('Batch figure destination','Folder eksportu seryjnego'),str(self.output_dir()))
         if path:
@@ -1013,7 +1051,7 @@ class Window(W.QMainWindow):
         if not self.require_result():return
         path,_=W.QFileDialog.getSaveFileName(self,tr('Export spectral data','Eksport danych widmowych'),str(self.output_dir()/'spectra.csv'),'CSV (*.csv)')
         if path:
-            p=snapshot(self.project);r=self.result;m=self.mode.currentText();roi=self.region.currentText();self.run_job(tr('Exporting spectra','Eksport widm'),lambda:reports.export_spectra_csv(path,p,r,m,roi),lambda _:self.log.appendPlainText(path))
+            p=snapshot(self.project);r=self.result;m=self.mode.currentText();roi=self.analysis_region();self.run_job(tr('Exporting spectra','Eksport widm'),lambda:reports.export_spectra_csv(path,p,r,m,roi),lambda _:self.log.appendPlainText(path))
     def export_configuration(self):
         path,_=W.QFileDialog.getSaveFileName(self,tr('Analysis configuration','Konfiguracja analizy'),'analysis.json','JSON (*.json)')
         if path:save_configuration(self.project,path)
