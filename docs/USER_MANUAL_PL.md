@@ -1,6 +1,6 @@
 # NMR Similarity Lab — instrukcja
 
-Wersja 0.1.5. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
+Wersja 0.1.6. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
 oraz opcjonalną prywatną paczkę z projektem sześciu widm WATERGATE.
 
 ## Pierwsze uruchomienie paczki RAR
@@ -568,12 +568,40 @@ interakcji i nie są elementami dokumentacyjnego eksportu.
 
 **Eksport** renderuje niezależne wykresy publikacyjne; nie zapisuje zrzutów GUI.
 Sekcja **Eksport wykresów analitycznych A–D** generuje wykres według wybranego
-rodzaju i jednostek analizy. Do zapisania widm zgodnych z bieżącym wyborem
-widoczności używaj **Zapisz bieżący widok…**.
-Gdy wybrano **Aktualny widok (zoom)**, przyciski **Podgląd** i eksportu
-wykresu w zakładce Eksport również korzystają z bieżącego widoku, zamiast
-przekazywać nazwę ROI do rendererów analitycznych. Eksport seryjny w tym zakresie
-otwiera zapis pojedynczego widoku; do serii ROI wybierz nazwany region.
+rodzaju i jednostek analizy. Dla zakresu **Aktualny widok (zoom)** dostępne są:
+
+- **Bieżący widok widm** — zapis aktualnych krzywych i obu zakresów osi, w tym
+  średnich grupowych, obwiedni i panelu reszt, jeśli wyświetla je widok.
+- **stacked** — tworzy stack pojedynczych, widocznych próbek w aktualnym zoomie ppm.
+  Działa również wtedy, gdy ekran pokazuje średnie grupowe. Skala pionowa jest
+  dopasowywana do rozsuniętych widm, aby wcześniej ustawiony zoom Y ich nie obcinał.
+
+### Jak zapisać stack aktualnego obszaru
+
+1. W lewym drzewie ustaw pola widoczności próbek. Wybierz **Aktualny widok (zoom)**
+   i ustaw żądany zakres ppm na wykresie.
+2. W zakładce **Eksport**, w polu **Rodzaj wykresu**, wybierz **stacked**.
+3. Ustaw **Odstęp w eksporcie (0 = auto dla zoomu)**. Dodatnia wartość jest
+   dokładnym odstępem w jednostkach intensywności aktualnych danych. Wartość 0
+   dobiera odstęp na podstawie amplitud w wyświetlanym przedziale; duży pik poza
+   zoomem nie zwiększa odstępu.
+4. Ustaw rozmiar, DPI i pozostałe opcje w tej samej zakładce. Kliknij **Podgląd**,
+   a następnie **Eksport PNG TIFF SVG PDF**. Obie funkcje używają tego samego
+   zakresu, odstępu i ustawień. Eksport powstaje na białym tle.
+
+Stack bierze dane przetworzone dla widoków **Widma przetworzone** i **Widma
+przetworzone — rozsunięte**; dla widoków analitycznych używa danych wybranego
+trybu A–D. Nie dodaje drugi raz odstępu ustawionego już na ekranie. Zachowuje
+przełączniki obszarów i podpisów ROI oraz opcjonalne nakładki bazy wybranej próbki.
+Nie przelicza normalizacji ani dopasowania i nie zmienia wyników liczbowych.
+
+**Zapisz bieżący widok…** nad wykresem pozostaje dosłownym zapisem ekranu widm
+z osobnymi ustawieniami: nie stosuje typu ani odstępu z zakładki Eksport.
+Jeżeli ma zapisać stack, najpierw rozsuń widma na ekranie przez **Odstęp widoku**.
+Pozostałe rodzaje wykresów analitycznych wymagają nazwanego ROI i przy zakresie
+aktualnego widoku są nieaktywne. Eksport seryjny w tym zakresie otwiera zapis
+pojedynczego widoku; do serii ROI wybierz nazwany region.
+
 Ustaw format fizyczny, DPI, font, linie i opcje osi. Podgląd używa tego samego
 renderera. Presety jednej/dwóch kolumn można uzupełnić własnymi ustawieniami
 w projekcie. Dostępny jest eksport seryjny ROI i trybów.

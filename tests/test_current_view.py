@@ -3,7 +3,7 @@ import io,tempfile,unittest
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from nsl.figures import FigureOptions,render_current_view,export_current_view
+from nsl.figures import FigureOptions,render_current_view,export_current_view,stack_view_scene
 
 
 class CurrentViewTests(unittest.TestCase):
@@ -39,6 +39,24 @@ class CurrentViewTests(unittest.TestCase):
         scene=self.scene();scene['x_limits']=[.54321,.54329]
         ax=render_current_view(scene).axes[0];formatter=ax.xaxis.get_major_formatter()
         self.assertNotEqual(formatter(.54321),formatter(.54329))
+    def test_stack_rebuilds_curves_fits_y_and_preserves_input(self):
+        scene=self.scene();curve=scene['lines'][0];curve['mask']=np.ones(2001,bool);curve['mask'][900:1100]=False
+        overlay={**curve,'y':curve['y']+1,'label':'Before baseline'}
+        curves=[curve,{**curve,'overlays':[overlay]}];original=curve['y'].copy()
+        stacked=stack_view_scene(curves,scene,20.)
+        self.assertEqual(len(stacked['lines']),6)  # two segments per source/overlay
+        np.testing.assert_array_equal(stacked['lines'][2]['y'],original[:900]+20)
+        np.testing.assert_allclose(stacked['lines'][4]['y'],original[:900]+21)
+        self.assertEqual(stacked['x_limits'],scene['x_limits']);self.assertGreater(stacked['y_limits'][1],26)
+        np.testing.assert_array_equal(curve['y'],original);self.assertEqual(scene['y_limits'],[1,6])
+        self.assertFalse(any(np.any((line['x']>.45)&(line['x']<.549)) for line in stacked['lines']))
+    def test_automatic_stack_uses_zoom_amplitude_and_rejects_empty_range(self):
+        scene=self.scene();curve=scene['lines'][0];curve['y'][0]=1e6
+        stacked=stack_view_scene([curve,curve],scene)
+        self.assertGreater(stacked['stack_offset'],0);self.assertLess(stacked['stack_offset'],4)
+        scene['x_limits']=[2,3]
+        with self.assertRaises(ValueError):stack_view_scene([curve],scene)
+        with self.assertRaises(ValueError):stack_view_scene([curve],scene,-1)
 
 
 if __name__=='__main__':unittest.main()

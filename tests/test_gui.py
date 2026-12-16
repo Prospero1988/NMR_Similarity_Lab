@@ -150,6 +150,48 @@ class GuiTests(unittest.TestCase):
         with patch('nsl.gui.render',side_effect=AssertionError('ROI renderer must not handle the current view')):
             w.preview_figure();self.wait_jobs()
         self.assertFalse(w.preview.pixmap().isNull());self.assertEqual(w.center.currentIndex(),4)
+    def test_zoom_stack_preview_and_file_use_panel_offset_visible_individuals_and_layout(self):
+        from nsl.figures import export_current_view
+        from PIL import Image
+        w=self.w;w.result=analyze(w.project);result=w.result;w.view.setCurrentIndex(w.view.findData('means'))
+        visible=[w.project.spectra[i] for i in (0,1,3)]
+        for s in w.project.spectra:s.visible=s in visible
+        w.draw();w.box.setRange(xRange=(6.5,8.5),yRange=(-40,1800),padding=0)
+        w.fig_kind.setCurrentIndex(w.fig_kind.findData('stacked'));w.fig_controls['stack_offset'].setValue(1000)
+        w.apply_figure_options(FigureOptions(width_mm=101.6,height_mm=76.2,dpi=150,stack_offset=1000))
+        fingerprint=w.project.fingerprint();generation=w.generation
+        with patch('nsl.gui.render_current_view',wraps=render_current_view) as render:
+            w.preview_figure();self.wait_jobs();preview_scene=render.call_args.args[0]
+        self.assertEqual(len(preview_scene['lines']),3);np.testing.assert_allclose(preview_scene['x_limits'],[6.5,8.5])
+        for i,(line,source) in enumerate(zip(preview_scene['lines'],visible)):
+            self.assertEqual(line['label'],source.name)
+            np.testing.assert_allclose(line['y'],w.plot_data()['values'][source.id][np.searchsorted(result.grid,line['x'])]+1000*i)
+        self.assertGreater(preview_scene['y_limits'][1],2000)
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'stack.png'
+            with patch('nsl.gui.ViewExportDialog.exec',side_effect=AssertionError('Use Export panel options')),patch.object(W.QFileDialog,'getSaveFileName',return_value=(str(path),'PNG (*.png)')),patch('nsl.gui.export_current_view',wraps=export_current_view) as export:
+                w.export_figure();self.wait_jobs();saved=export.call_args.args[1]
+            self.assertEqual(saved['x_limits'],preview_scene['x_limits']);self.assertEqual(saved['y_limits'],preview_scene['y_limits'])
+            for a,b in zip(saved['lines'],preview_scene['lines']):np.testing.assert_array_equal(a['y'],b['y'])
+            with Image.open(path) as image:self.assertEqual(image.size,(600,450))
+        self.assertIs(w.result,result);self.assertEqual(w.project.fingerprint(),fingerprint);self.assertEqual(w.generation,generation)
+    def test_zoom_export_stack_does_not_double_live_offset_and_keeps_processed_arrays(self):
+        w=self.w;self.baseline_source(enabled=True);w.result=analyze(w.project);w.mode.setCurrentText('D')
+        w.view.setCurrentIndex(w.view.findData('processed_stacked'));w.display_offset.setValue(200)
+        w.show_before_baseline.setChecked(True);w.fig_kind.setCurrentIndex(w.fig_kind.findData('stacked'))
+        scene=w.publication_view_scene(FigureOptions(stack_offset=1000))
+        lines=[line for line in scene['lines'] if not line['dashed']]
+        for i,(line,source) in enumerate(zip(lines,w.project.spectra)):
+            np.testing.assert_array_equal(line['y'],source.arrays['processed']+1000*i)
+        self.assertTrue(any(line['dashed'] for line in scene['lines']))
+        # The plot-toolbar export remains a literal copy of the live 200-unit stack.
+        live=w.current_view_snapshot();np.testing.assert_array_equal(live['lines'][1]['y'],w.project.spectra[1].arrays['processed']+200)
+    def test_named_roi_stack_still_uses_analytical_renderer(self):
+        from nsl.figures import render
+        w=self.w;w.result=analyze(w.project);w.region.setCurrentText('Phenol');w.fig_kind.setCurrentIndex(w.fig_kind.findData('stacked'))
+        with patch('nsl.gui.render_current_view',side_effect=AssertionError('ROI stack uses its own renderer')),patch('nsl.gui.render',wraps=render) as renderer:
+            w.preview_figure();self.wait_jobs()
+        self.assertEqual(renderer.call_args.args[2:4],('Phenol','stacked'))
     def test_local_alignment_zoom_is_explicitly_unavailable_instead_of_roi_fallback(self):
         w=self.w;w.project.settings['alignment']='local';w.result=analyze(w.project);w.mode.setCurrentText('C');w.view.setCurrentIndex(w.view.findData('means'))
         w.region.setCurrentText('Combined API');w.draw();self.assertTrue(w._view_lines)

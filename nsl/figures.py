@@ -4,6 +4,7 @@ Figure canvas/style conventions adapted from qNMR Lab report_figures.py (MIT).
 No Qt screenshots or display-downsampled data enter this module.
 """
 from dataclasses import dataclass,asdict
+from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
 import re
@@ -147,6 +148,44 @@ def figure_bytes(fig,options=None,format='png'):
     o=options or FigureOptions();buf=BytesIO()
     with rc_context({'svg.fonttype':'none','pdf.fonttype':42}):fig.savefig(buf,format=format,dpi=o.dpi,transparent=o.transparent,facecolor='none' if o.transparent else 'white')
     return buf.getvalue()
+
+
+def stack_view_scene(curves,scene,offset=0.):
+    """Stack independent visible spectra over the frozen ppm viewport.
+
+    Rebuild from source curves, never from already offset display lines. Vertical
+    limits are fitted to this range; a previously zoomed Y axis cannot hide a stack.
+    """
+    if not np.isfinite(offset) or offset<0:raise ValueError('Stack offset must be finite and non-negative.')
+    low,high=sorted(scene['x_limits'])
+    def window_values(curve):
+        x,y=curve['x'],curve['y'];mask=curve.get('mask',np.ones(len(x),bool))&np.isfinite(x)&np.isfinite(y)
+        x=x[mask];y=y[mask]
+        if not len(x) or x[-1]<low or x[0]>high:return np.array([])
+        # Include the bounding samples for sub-grid zooms without extrapolation.
+        a=max(0,int(np.searchsorted(x,low))-1);b=min(len(x),int(np.searchsorted(x,high,side='right'))+1)
+        return y[a:b]
+    selected=[(curve,window_values(curve)) for curve in curves]
+    selected=[(curve,values) for curve,values in selected if len(values)]
+    if not selected:raise ValueError('No visible spectra have data in the current ppm range.')
+    actual=offset if offset>0 else max(.01,1.1*max(float(np.ptp(values)) for _,values in selected))
+    out={key:deepcopy(value) for key,value in scene.items() if key not in ('lines','bands','residual')}
+    out.update(lines=[],bands=[],residual=[],stack_offset=actual)
+    limits=[]
+    for i,(curve,_) in enumerate(selected):
+        for source in [curve]+curve.get('overlays',[]):
+            x,y=source['x'],source['y'];mask=source.get('mask',np.ones(len(x),bool))&np.isfinite(x)&np.isfinite(y)
+            segments=source.get('segments',np.zeros(len(x),int));first=True
+            for segment in np.unique(segments[mask]):
+                for index in runs(mask&(segments==segment)):
+                    out['lines'].append(dict(x=x[index].copy(),y=y[index]+i*actual,label=source['label'] if first else None,
+                        color=source['color'],alpha=source['alpha'],dashed=source.get('dashed',False)))
+                    first=False
+            values=window_values(source)
+            if len(values):limits.extend((float(np.min(values)+i*actual),float(np.max(values)+i*actual)))
+    bottom,top=min(limits),max(limits);padding=max((top-bottom)*.05,.01)
+    out['y_limits']=[bottom-padding,top+padding]
+    return out
 
 
 def render_current_view(scene,options=None):

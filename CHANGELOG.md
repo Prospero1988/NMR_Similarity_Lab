@@ -1,5 +1,18 @@
 # Changes
 
+## 0.1.6 — 2026-12-16
+
+- Fix Export-tab stacked figures for Current view (zoom): honour the selected
+  stack type, offset, visible individual spectra and panel layout in both preview
+  and file export. Previously this range silently ignored the kind and offset.
+- Preserve the active ppm viewport and fit the vertical axis to the stack.
+  Zero offset selects an automatic spacing based on amplitudes inside the zoom.
+  Rebuild from source arrays to avoid adding offsets twice to an existing stack.
+- Keep the toolbar's literal current-view export independent. Retain processed
+  versus A–D data provenance, optional baseline overlays and unchanged ROI metrics.
+- Clarify current-view versus stacked export and disable analytical figure types
+  that require a named ROI when the current ppm viewport is selected.
+
 ## 0.1.5 — 2026-12-16
 
 - Add the default Current view (zoom) range next to named ROIs. Analytical plots

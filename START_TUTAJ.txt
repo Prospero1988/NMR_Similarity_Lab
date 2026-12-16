@@ -1,4 +1,4 @@
-NMR SIMILARITY LAB 0.1.5 — WINDOWS x64
+NMR SIMILARITY LAB 0.1.6 — WINDOWS x64
 
 1. Wypakuj CAŁY folder z archiwum. Nie uruchamiaj programu z wnętrza RAR.
 2. W systemie musi być Python 3.12 x64. Uruchom Start_NMR_Similarity_Lab.bat.
@@ -31,5 +31,11 @@ Dla rozsunięcia wybierz Widma przetworzone — rozsunięte i ustaw Odstęp wido
 Kliknij Zapisz bieżący widok nad wykresem. Białe tło, PNG/TIFF/SVG/PDF,
 rozmiar i DPI. Eksport zachowa widoczne krzywe, zakresy, kolory oraz nakładki.
 Nie wymaga wcześniejszego Oblicz A–D.
+
+STACK AKTUALNEGO ZOOMU:
+Zakres: Aktualny widok (zoom) → zakładka Eksport → Rodzaj wykresu: stacked.
+Ustaw Odstęp w eksporcie (0 = automatyczny), następnie Podgląd lub Eksport.
+Stack zawiera tylko widoczne próbki. Zachowuje zoom ppm, a skalę pionową
+dopasowuje do rozsuniętych widm. Podgląd i plik używają tych samych ustawień.
 
 Zapisuj własne warianty projektu przez Projekt → Zapisz jako.

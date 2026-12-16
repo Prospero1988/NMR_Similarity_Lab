@@ -21,7 +21,7 @@ from .grid import runs
 from .storage import save_project,load_project,save_configuration
 from .batch import BASELINE_KEYS,copy_processing_options
 from .startup import application_settings,remember_project,startup_project
-from .figures import FigureOptions,render,figure_bytes,export_figure,batch_export,export_current_view,render_current_view
+from .figures import FigureOptions,render,figure_bytes,export_figure,batch_export,export_current_view,render_current_view,stack_view_scene
 from . import reports
 
 CURRENT_VIEW='__current_view__'
@@ -329,9 +329,11 @@ class Window(W.QMainWindow):
         button(tr('Save current spectrum view…','Zapisz bieżący widok widm…'),self.save_current_view,f)
         f.addRow(W.QLabel(tr('Analytical figure export A–D:','Eksport wykresów analitycznych A–D:')))
         self.fig_kind=W.QComboBox()
+        self.fig_kind.addItem(tr('Current spectrum view','Bieżący widok widm'),'current_view')
         for k in ('group_overlay','individual_overlay','stacked','difference','absolute_difference','squared_residual','variability','similarity_matrix','local_similarity','shifts','mode_comparison','multi_panel','pca','clustering'):self.fig_kind.addItem(k.replace('_',' '),k)
+        self.fig_kind.currentIndexChanged.connect(self.update_export_controls)
         f.addRow(tr('Figure type','Rodzaj wykresu'),self.fig_kind)
-        for key,label,value,lo,hi in [('width_mm',tr('Width mm','Szerokość mm'),180,30,500),('height_mm',tr('Height mm','Wysokość mm'),95,30,500),('font_size',tr('Font size pt','Wielkość fontu pt'),9,4,36),('line_width',tr('Line width pt','Grubość linii pt'),.8,.1,10),('axis_width',tr('Axis width pt','Grubość osi pt'),.7,.1,10),('stack_offset',tr('Stack offset','Odstęp widm'),0,0,1e15)]:
+        for key,label,value,lo,hi in [('width_mm',tr('Width mm','Szerokość mm'),180,30,500),('height_mm',tr('Height mm','Wysokość mm'),95,30,500),('font_size',tr('Font size pt','Wielkość fontu pt'),9,4,36),('line_width',tr('Line width pt','Grubość linii pt'),.8,.1,10),('axis_width',tr('Axis width pt','Grubość osi pt'),.7,.1,10),('stack_offset',tr('Export stack offset (0 = auto for current range)','Odstęp w eksporcie (0 = auto dla zoomu)'),0,0,1e15)]:
             c=spin(value,lo,hi,2);self.fig_controls[key]=c;f.addRow(label,c)
         self.dpi=W.QComboBox();self.dpi.addItems(['150','300','600','1200']);self.dpi.setCurrentText('300');f.addRow('DPI',self.dpi)
         self.fig_font=W.QFontComboBox();self.fig_font.setCurrentFont(G.QFont('DejaVu Sans'));f.addRow(tr('Font','Font'),self.fig_font)
@@ -666,6 +668,7 @@ class Window(W.QMainWindow):
         if self.is_current_view():
             text+=('\n' if text else '')+tr('Plot: complete zoom range. ROI results/diagnostics: ','Wykres: cały zakres zoomu. Wyniki i diagnostyka ROI: ')+self.analysis_region()
         self.tool_hint.setText(text);self.tool_hint.setVisible(bool(text))
+        self.update_export_controls()
 
     def full_spectrum(self):
         self.box.hide_selection_preview()
@@ -995,6 +998,38 @@ class Window(W.QMainWindow):
             self.run_job(tr('Saving current spectrum view','Zapisywanie bieżącego widoku widm'),lambda:export_current_view(path,scene,options),
                          lambda p:self.log.appendPlainText(str(p)),guard=False)
         except Exception as exc:self.error(exc)
+    def update_export_controls(self):
+        if not hasattr(self,'fig_kind') or 'stack_offset' not in self.fig_controls:return
+        current=self.is_current_view()
+        for i in range(self.fig_kind.count()):
+            item=self.fig_kind.model().item(i);key=self.fig_kind.itemData(i)
+            item.setEnabled(not current or key in ('current_view','stacked'))
+            item.setToolTip(tr('Choose a named ROI for this analytical figure.','Dla tego wykresu analitycznego wybierz nazwany ROI.') if current and key not in ('current_view','stacked') else '')
+        if current and self.fig_kind.currentData() not in ('current_view','stacked'):self.fig_kind.setCurrentIndex(self.fig_kind.findData('current_view'))
+        self.fig_controls['stack_offset'].setEnabled(self.fig_kind.currentData()=='stacked')
+    def publication_view_scene(self,options):
+        scene=self.current_view_snapshot()
+        if self.fig_kind.currentData()!='stacked':return scene
+        processed=self.view.currentData() in ('processed','processed_stacked') or self.result is None
+        data=None if processed else self.plot_data();curves=[];selected=self.selected_spectrum()
+        for source in self.project.spectra:
+            if not source.visible or data is not None and source.id not in data['values']:continue
+            if self.box.mode in ('baseline','reference') and source is not selected:continue
+            curve=dict(x=source.arrays['ppm'] if processed else self.result.grid,
+                y=source.arrays['processed'] if processed else data['values'][source.id],
+                label=source.name,color=G.QColor(source.color).name(),alpha=self.display_alpha.value())
+            if data is not None:curve.update(mask=data['mask'],segments=data['segments'])
+            if processed and source is selected:
+                overlays=[]
+                if source.options['baseline_enabled'] and self.show_before_baseline.isChecked():
+                    overlays.append(dict(x=source.arrays['ppm'],y=source.arrays['phased'][0].real,
+                        label=tr('Before baseline correction','Przed korekcją bazy'),color='#8292a8',alpha=self.display_alpha.value(),dashed=True))
+                if not source.options['baseline_enabled'] and source.diagnostics.get('baseline') is not None:
+                    overlays.append(dict(x=source.arrays['ppm'],y=source.arrays['baseline'][0],
+                        label=tr('Baseline preview','Podgląd bazy'),color='#facc15',alpha=self.display_alpha.value()))
+                curve['overlays']=overlays
+            curves.append(curve)
+        return stack_view_scene(curves,scene,options.stack_offset)
     def figure_options(self):
         values={k:c.value() for k,c in self.fig_controls.items()};values.update(self.advanced_fig)
         values.update(dpi=int(self.dpi.currentText()),font_family=self.fig_font.currentFont().family(),legend=self.fig_legend.isChecked(),grid=self.fig_grid.isChecked(),transparent=self.fig_transparent.isChecked(),intensity_axis=self.fig_y.isChecked(),panel_label=self.fig_panel.text())
@@ -1017,8 +1052,8 @@ class Window(W.QMainWindow):
         name,ok=W.QInputDialog.getItem(self,tr('Figure preset','Preset wykresu'),'Preset',list(self.project.figure_presets),0,False)
         if ok:self.apply_figure_options(FigureOptions(**self.project.figure_presets[name]))
     def preview_figure(self):
-        if self.is_current_view():
-            try:scene=self.current_view_snapshot();o=self.figure_options()
+        if self.is_current_view() or self.fig_kind.currentData()=='current_view':
+            try:o=self.figure_options();o.transparent=False;scene=self.publication_view_scene(o)
             except Exception as exc:self.error(exc);return
             self.run_job(tr('Rendering current view','Rysowanie aktualnego widoku'),lambda:figure_bytes(render_current_view(scene,o),o),
                          lambda blob:(self.set_image(self.preview,blob),self.center.setCurrentIndex(4)));return
@@ -1026,14 +1061,21 @@ class Window(W.QMainWindow):
         o=self.figure_options();result=self.result;mode=self.mode.currentText();region=self.region.currentText();kind=self.fig_kind.currentData()
         self.run_job(tr('Rendering publication preview','Rysowanie podglądu publikacyjnego'),lambda:figure_bytes(render(result,mode,region,kind,o),o),lambda blob:(self.set_image(self.preview,blob),self.center.setCurrentIndex(4)))
     def export_figure(self):
-        if self.is_current_view():self.save_current_view();return
+        if self.is_current_view() or self.fig_kind.currentData()=='current_view':
+            try:o=self.figure_options();o.transparent=False;scene=self.publication_view_scene(o)
+            except Exception as exc:self.error(exc);return
+            path,selected=W.QFileDialog.getSaveFileName(self,tr('Export current range','Eksport aktualnego zakresu'),str(self.output_dir()/'current_range.png'),
+                'PNG (*.png);;TIFF (*.tiff);;SVG (*.svg);;PDF (*.pdf)')
+            if not path:return
+            if not Path(path).suffix:path+={'TIFF (*.tiff)':'.tiff','SVG (*.svg)':'.svg','PDF (*.pdf)':'.pdf'}.get(selected,'.png')
+            self.run_job(tr('Exporting current range','Eksport aktualnego zakresu'),lambda:export_current_view(path,scene,o),lambda p:self.log.appendPlainText(str(p)),guard=False);return
         if not self.require_result():return
         path,_=W.QFileDialog.getSaveFileName(self,tr('Export figure','Eksport wykresu'),str(self.output_dir()/'figure.png'),'PNG (*.png);;TIFF (*.tiff);;SVG (*.svg);;PDF (*.pdf)')
         if path:
             result=self.result;mode=self.mode.currentText();region=self.region.currentText();kind=self.fig_kind.currentData();o=self.figure_options()
             self.run_job(tr('Exporting figure','Eksport wykresu'),lambda:export_figure(path,result,mode,region,kind,o),lambda p:self.log.appendPlainText(str(p)))
     def batch_figures(self):
-        if self.is_current_view():self.save_current_view();return
+        if self.is_current_view() or self.fig_kind.currentData()=='current_view':self.export_figure();return
         if not self.require_result():return
         path=W.QFileDialog.getExistingDirectory(self,tr('Batch figure destination','Folder eksportu seryjnego'),str(self.output_dir()))
         if path:

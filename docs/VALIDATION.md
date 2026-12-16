@@ -1,8 +1,7 @@
-# Verification status for version 0.1.5
+# Verification status for version 0.1.6
 
-On 2026-12-16, **78 automated tests passed** using the project-local Python 3.12
+On 2026-12-16, **83 automated tests passed** using the project-local Python 3.12
 environment on Windows x64. Command: `python -m unittest discover -s tests -q`.
-The local integration run took 28.194 seconds.
 
 This distribution uses existing system Python 3.12 x64. Dependencies are installed
 from the Internet into a fresh local virtual environment on first launch.
@@ -57,3 +56,11 @@ Full-view regression checks cover supported points between disjoint ROIs in all
 global modes, unchanged ROI point counts, explicit local-alignment limitations,
 zoom preservation when switching ranges, unchanged transformation records,
 legacy export/preview routing and preview without an analytical result.
+
+Stack-in-zoom regression checks exercise the actual Export-tab preview and file
+routes, explicit offsets, three non-contiguous visible samples while the live
+view shows group means, exact ppm limits and automatic vertical fitting, shared
+preview/save scenes and panel-controlled raster dimensions. Additional cases
+cover automatic spacing using in-window amplitudes, disjoint paths, optional
+baseline overlays, processed arrays after D analysis, no double-offset of an
+already stacked live view, unchanged project/results, and legacy named-ROI stacks.
