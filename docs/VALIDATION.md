@@ -1,8 +1,8 @@
-# Verification status for version 0.1.3
+# Verification status for version 0.1.4
 
-On 2026-12-11, **62 automated tests passed** using the project-local Python 3.12
+On 2026-12-16, **71 automated tests passed** using the project-local Python 3.12
 environment on Windows x64. Command: `python -m unittest discover -s tests -q`.
-Observed duration for the final pre-deployment run: 18.063 seconds.
+Observed duration for the local verification run: 22.343 seconds.
 
 This distribution uses existing system Python 3.12 x64. Dependencies are installed
 from the Internet into a fresh local virtual environment on first launch.
@@ -26,6 +26,13 @@ Baseline display tests cover independent visibility switches, clean defaults,
 persisted preferences, distinct mask/ROI colors and line styles, automatic mask
 visibility on entering selection mode and manual hiding in that mode. Switching
 these overlays preserves the project fingerprint, analysis results and job state.
+
+Current-view export checks cover non-contiguous visible selections, full-resolution
+curve arrays, colours/alpha, immutable snapshots, exact viewport limits, processed
+stacking before/after A–D, before-baseline offsets and independent ROI overlays/labels.
+Actual Qt button interaction exports SVG without requiring an analysis result.
+Renderer checks cover uncertainty bands/residual panels, disjoint paths, all four
+formats, exact raster dimensions, white backgrounds and preservation of input data.
 
 Real-data staging loads the saved six-spectrum WATERGATE project, preserves its
 analyst-entered phase/referencing, copies its existing masks/settings to all six

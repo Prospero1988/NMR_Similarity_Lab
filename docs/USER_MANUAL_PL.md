@@ -1,6 +1,6 @@
 # NMR Similarity Lab — instrukcja
 
-Wersja 0.1.3. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
+Wersja 0.1.4. Instrukcja obejmuje publiczną paczkę Windows x64, własne analizy
 oraz opcjonalną prywatną paczkę z projektem sześciu widm WATERGATE.
 
 ## Pierwsze uruchomienie paczki RAR
@@ -501,9 +501,53 @@ nie gwarantują różnych operacji, jeśli ustawienia je wyłączają.
 normalizacji i wyrównania podaje kontekst i założenia, nie waliduje tej
 implementacji ani nie ustanawia kryteriów równoważności badanych produktów.
 
-## Eksport i ograniczenia
+## Zapis bieżącego widoku widm
+
+**Zapisz bieżący widok…** nad wykresem zapisuje krzywe faktycznie wyświetlane
+w zakładce Widma. Ta sama funkcja jest dostępna na początku zakładki Eksport.
+Nie wymaga uruchomienia Oblicz A–D i działa również dla widm przetworzonych.
+Eksport powstaje z pełnej rozdzielczości danych na białym tle, z czarnymi osiami
+i czytelnymi opisami, w formacie PNG, TIFF, SVG lub PDF.
+
+1. W lewym drzewie włącz pola widoczności przy widmach, które mają się znaleźć
+   na wykresie. Samo podświetlenie wiersza nie jest wyborem widoczności.
+2. Wybierz **Widma przetworzone** albo **Widma przetworzone — rozsunięte**.
+   Drugi wariant pokazuje te same przetworzone dane z pionowymi odstępami.
+   Przy pierwszym przejściu do stackingu z zerowym odstępem program podpowiada
+   niezerowy odstęp na podstawie amplitud widocznych widm. Ustaw dokładną wartość
+   w **Odstęp widoku**. Rozsunięcie nie normalizuje intensywności i nie zmienia analizy.
+3. Ustaw zoom ppm i skalę pionową. Eksport zachowa aktualne zakresy obu osi,
+   kolejność, kolory, przezroczystość oraz rozsunięcie widocznych krzywych.
+4. Nad wykresem niezależnie ustaw **Obszary ROI**, **Podpisy ROI**,
+   **Pokaż obszary bazy** oraz **Widmo przed korekcją bazy**. Wyłączone elementy
+   nie trafią do zapisu. Podpisy można zachować przy ukrytych obszarach i odwrotnie.
+   Ukrycie ROI nie wyłącza go z obliczeń; ukrycie masek bazy nie cofa korekcji.
+5. Kliknij **Zapisz bieżący widok…**, wybierz rozmiar w mm, DPI, czcionkę,
+   grubość linii, legendę i widoczność osi intensywności/siatki, a następnie
+   wskaż plik docelowy. Ustawienia tego eksportu są zapamiętywane osobno.
+
+Zapisywany jest stan krzywych z chwili kliknięcia przycisku. Późniejsze zmiany
+wyboru widm i przetwarzania nie zmieniają rozpoczętego eksportu. Pełne dane są
+przycinane widocznymi zakresami osi podczas renderowania; redukcja liczby
+punktów używana do płynnego wyświetlania na ekranie nie jest źródłem eksportu.
+
+Jeśli wybrany widok analityczny pokazuje obwiednie zmienności lub dolny panel
+różnic, zostaną one również odtworzone. Widok analityczny **Widma analizy —
+rozsunięte** dotyczy danych wybranego trybu A–D, natomiast **Widma przetworzone
+— rozsunięte** zawsze korzysta z danych po processingu, także po wykonaniu analizy.
+Pusta lista widocznych krzywych zgłasza brak danych zamiast zapisywać wszystkie widma.
+
+Wejście w narzędzie dodawania/edycji/podziału ROI pokazuje jego obszary,
+a wejście w zaznaczanie bazy pokazuje maski bazy. Przed zapisem można je ponownie
+ukryć. Kursor odniesienia i podgląd przeciąganego zaznaczenia są narzędziami
+interakcji i nie są elementami dokumentacyjnego eksportu.
+
+## Eksport analityczny i ograniczenia
 
 **Eksport** renderuje niezależne wykresy publikacyjne; nie zapisuje zrzutów GUI.
+Sekcja **Eksport wykresów analitycznych A–D** generuje wykres według wybranego
+rodzaju i jednostek analizy. Do zapisania widm zgodnych z bieżącym wyborem
+widoczności używaj **Zapisz bieżący widok…**.
 Ustaw format fizyczny, DPI, font, linie i opcje osi. Podgląd używa tego samego
 renderera. Presety jednej/dwóch kolumn można uzupełnić własnymi ustawieniami
 w projekcie. Dostępny jest eksport seryjny ROI i trybów.

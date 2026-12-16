@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 # NMR Similarity Lab
 
@@ -76,6 +76,20 @@ Oba podglądy są domyślnie wyłączone, a program zapamiętuje wybór. Wejści
 
 ![Fioletowe maski bazy i błękitne ROI z niezależnymi przełącznikami widoczności; przykład syntetyczny](docs/images/baseline-masks.png)
 
+## Zapis tego, co widzisz na wykresie
+
+Przycisk **Zapisz bieżący widok…** zachowuje widoczne widma, zoom obu osi,
+kolory i pionowe odstępy. Tworzy wykres na białym tle do dokumentacji w formacie
+PNG/TIFF/SVG/PDF, z ustawieniami rozmiaru, DPI, fontów i legendy. Korzysta z pełnych
+danych i działa także dla widm przetworzonych, bez wcześniejszego Oblicz A–D.
+
+Wybierz **Widma przetworzone — rozsunięte**, aby rozdzielić widma pionowo.
+Ustaw **Odstęp widoku** i niezależnie włącz lub wyłącz **Obszary ROI**, **Podpisy ROI**,
+maski bazy oraz widmo przed korekcją. Eksport bieżącego widoku respektuje te ustawienia.
+Analityczny eksport A–D pozostaje osobną funkcją.
+
+![Eksport trzech widocznych widm syntetycznych z zachowaniem zoomu i pionowego rozsunięcia](docs/images/current-view-export.png)
+
 ## Cztery spojrzenia na te same dane
 
 | Tryb | Dane użyte do porównania |
@@ -117,7 +131,7 @@ Stos: **Python 3.12 · PySide6 · pyqtgraph · NumPy · SciPy · Matplotlib**.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Wersja **0.1.3** przeszła lokalnie **62 testy** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
+Wersja **0.1.4** przeszła lokalnie **71 testów** na Windows x64, obejmujące obliczenia, zapis projektów, import JDF, eksport i interakcje Qt. GitHub Actions uruchamia testy dla zmian w repozytorium. Obrazki README można odtworzyć poleceniem `python tools/capture_readme_images.py`; skrypt używa wyłącznie danych syntetycznych.
 
 ## Licencja
 

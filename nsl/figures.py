@@ -148,6 +148,55 @@ def figure_bytes(fig,options=None,format='png'):
     with rc_context({'svg.fonttype':'none','pdf.fonttype':42}):fig.savefig(buf,format=format,dpi=o.dpi,transparent=o.transparent,facecolor='none' if o.transparent else 'white')
     return buf.getvalue()
 
+
+def render_current_view(scene,options=None):
+    """Render a frozen full-resolution display scene, without reselecting entities.
+
+    Selection, offsets, masks, segments and limits come from the plot snapshot.
+    FigureOptions controls publication typography and page size only.
+    """
+    o=options or FigureOptions();o.validate()
+    if not scene['lines']:raise ValueError('No visible spectral curves to export.')
+    with rc_context({'font.family':o.font_family,'font.size':o.font_size,'svg.fonttype':'none','pdf.fonttype':42}):
+        fig=Figure(figsize=(o.width_mm/25.4,o.height_mm/25.4),layout='constrained',facecolor='white');FigureCanvasAgg(fig)
+        if scene.get('residual'):
+            ax,residual=fig.subplots(2,1,sharex=True,gridspec_kw={'height_ratios':[3,1]})
+        else:ax=fig.add_subplot();residual=None
+        for line in scene['lines']:
+            ax.plot(line['x'],line['y'],color=line['color'],alpha=line['alpha'],lw=o.line_width,
+                    linestyle='--' if line['dashed'] else '-',label=line['label'],
+                    rasterized=o.rasterize_dense and len(line['x'])>50000)
+        for band in scene.get('bands',[]):
+            ax.fill_between(band['x'],band['low'],band['high'],color=band['color'],alpha=.14)
+        for region in scene.get('regions',[]):
+            if region['visible']:
+                ax.axvspan(region['low'],region['high'],color=region['color'],alpha=.08,zorder=-5)
+                for edge in (region['low'],region['high']):
+                    ax.axvline(edge,color=region['color'],lw=.7,ls='--' if region['kind']=='baseline' else '-',zorder=-4)
+            if region.get('label'):
+                ax.text(region['low'],.97,region['label'],transform=ax.get_xaxis_transform(),rotation=90,
+                        ha='right',va='top',color='#526176',fontsize=max(6,o.font_size-1),clip_on=True)
+        _style(ax,o)
+        ax.set_xlim(max(scene['x_limits']),min(scene['x_limits']));ax.set_ylim(scene['y_limits'])
+        if o.legend:
+            handles,labels=ax.get_legend_handles_labels()
+            if handles:ax.legend(handles,labels,frameon=False,loc=o.legend_location,fontsize=max(6,o.font_size-1))
+        if residual is not None:
+            for line in scene['residual']:
+                residual.plot(line['x'],line['y'],color=line['color'],lw=o.line_width)
+            _style(residual,o,ppm=False);residual.set_ylabel('y − x');residual.set_xlabel('δ ¹H (ppm)')
+            residual.xaxis.set_major_formatter(FormatStrFormatter(f'%.{o.tick_decimals}f'))
+            residual.set_ylim(scene['residual_limits']);ax.set_xlabel('')
+        return fig
+
+
+def export_current_view(path,scene,options=None):
+    o=options or FigureOptions();fmt=Path(path).suffix.lower().lstrip('.')
+    if fmt not in ('png','tif','tiff','svg','pdf'):raise ValueError('Use PNG, TIFF, SVG or PDF.')
+    # Current-view exports always use a white publication canvas.
+    o=FigureOptions(**{**asdict(o),'transparent':False})
+    fig=render_current_view(scene,o);Path(path).write_bytes(figure_bytes(fig,o,fmt));return Path(path)
+
 def render_summary(result,region,kind='group_overlay',options=None):
     """Four separate analytical panels; neither modes nor ROI segments are stitched."""
     o=options or FigureOptions(width_mm=180,height_mm=140)

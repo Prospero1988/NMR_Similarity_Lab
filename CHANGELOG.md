@@ -1,5 +1,16 @@
 # Changes
 
+## 0.1.4 — 2026-12-16
+
+- Export the current spectrum view on a white publication canvas, including only
+  displayed curves and preserving zoom, colours, offsets, optional baseline
+  overlays, ROI annotations, uncertainty bands and residuals. Full-resolution
+  data are frozen before background export; processed views require no A–D run.
+- Add processed-spectrum stacking with a suggested, adjustable display offset.
+- Independently toggle ROI regions and labels; remember visibility preferences.
+- Add current-view size, DPI, typography and legend controls, with PNG/TIFF/SVG/PDF
+  output. Keep analytical A–D export as a separate workflow.
+
 ## 0.1.3 — 2026-12-11
 
 - Public GitHub documentation with synthetic-only screenshots, MIT licensing,

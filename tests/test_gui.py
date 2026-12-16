@@ -11,6 +11,8 @@ from nsl.analysis import analyze
 from nsl.phase_window import PhaseWindow
 from nsl.storage import save_project
 from nsl.batch import BASELINE_KEYS
+from nsl.figures import FigureOptions,render_current_view
+import numpy as np
 
 class GuiTests(unittest.TestCase):
     @classmethod
@@ -57,6 +59,68 @@ class GuiTests(unittest.TestCase):
         self.assertFalse(self.w.show_baseline_regions.isChecked());self.assertFalse(self.w.show_before_baseline.isChecked())
         self.assertEqual(self.w.baseline_region_items,[]);self.assertEqual(self.w.before_baseline_items,[])
         self.assertTrue(self.w.show_before_baseline.isEnabled())
+    def test_processed_stacked_snapshot_matches_only_visible_full_resolution_curves(self):
+        w=self.w;fingerprint=w.project.fingerprint();visible=[w.project.spectra[i] for i in (1,4)]
+        for s in w.project.spectra:s.visible=s in visible
+        w.refresh();w.view.setCurrentIndex(w.view.findData('processed_stacked'));self.assertGreater(w.display_offset.value(),0)
+        w.display_offset.setValue(123.);w.display_alpha.setValue(.65)
+        w.box.setRange(xRange=(1.31,2.77),yRange=(-20,5000),padding=0);self.app.processEvents()
+        scene=w.current_view_snapshot();self.assertEqual(len(scene['lines']),2);self.assertIsNone(w.result)
+        for i,(line,s) in enumerate(zip(scene['lines'],visible)):
+            self.assertEqual(line['label'],s.name);self.assertEqual(line['color'],G.QColor(s.color).name())
+            np.testing.assert_array_equal(line['x'],s.arrays['ppm']);np.testing.assert_array_equal(line['y'],s.arrays['processed']+i*123.)
+        np.testing.assert_allclose(scene['x_limits'],[1.31,2.77]);np.testing.assert_allclose(scene['y_limits'],[-20,5000])
+        fig=render_current_view(scene,FigureOptions(legend=True));ax=fig.axes[0]
+        self.assertEqual([line.get_label() for line in ax.lines[:2]],[s.name for s in visible])
+        np.testing.assert_allclose(ax.get_xlim(),[2.77,1.31]);np.testing.assert_allclose(ax.get_ylim(),[-20,5000])
+        w.display_offset.setValue(500.)
+        np.testing.assert_array_equal(scene['lines'][1]['y'],visible[1].arrays['processed']+123.)
+        self.assertEqual(fingerprint,w.project.fingerprint())
+    def test_roi_overlays_and_labels_are_independent_display_preferences(self):
+        w=self.w;w.result=analyze(w.project);result=w.result;generation=w.generation;fingerprint=w.project.fingerprint()
+        w.show_roi_regions.setChecked(False)
+        self.assertTrue(w.roi_label_items);self.assertTrue(all(not item.isVisible() for item in w.box.split_regions.values()))
+        scene=w.current_view_snapshot();self.assertTrue(all(not r['visible'] for r in scene['regions']));self.assertTrue(any(r['label'] for r in scene['regions']))
+        w.show_roi_labels.setChecked(False);self.assertEqual(w.roi_label_items,[])
+        self.assertFalse(any(r['label'] for r in w.current_view_snapshot()['regions']))
+        w.show_roi_regions.setChecked(True);self.assertTrue(all(item.isVisible() for item in w.box.split_regions.values()))
+        self.assertEqual(w.roi_label_items,[])
+        other=Window(demo_project())
+        try:self.assertTrue(other.show_roi_regions.isChecked());self.assertFalse(other.show_roi_labels.isChecked())
+        finally:other.dirty=False;other.close()
+        self.assertIs(w.result,result);self.assertEqual(w.generation,generation);self.assertEqual(w.project.fingerprint(),fingerprint)
+    def test_processed_stack_after_analysis_uses_processing_arrays_and_before_baseline_offset(self):
+        w=self.w;s=w.project.spectra[3];w.tree.setCurrentItem(self.tree_item('spectrum',s.id));self.baseline_source(enabled=True)
+        w.result=analyze(w.project);w.mode.setCurrentText('D');w.view.setCurrentIndex(w.view.findData('processed_stacked'));w.display_offset.setValue(150.)
+        w.show_before_baseline.setChecked(True);scene=w.current_view_snapshot()
+        self.assertEqual(len(scene['lines']),7)
+        for i,source in enumerate(w.project.spectra):np.testing.assert_array_equal(scene['lines'][i]['y'],source.arrays['processed']+150*i)
+        before=scene['lines'][-1];self.assertTrue(before['dashed']);np.testing.assert_array_equal(before['y'],s.arrays['phased'][0].real+450)
+        w.show_before_baseline.setChecked(False);self.assertEqual(len(w.current_view_snapshot()['lines']),6)
+    def test_save_current_view_button_exports_selected_curves_without_analysis(self):
+        w=self.w;source=w.project.spectra[2]
+        for s in w.project.spectra:s.visible=s is source
+        w.refresh();w.show_roi_regions.setChecked(False);w.show_roi_labels.setChecked(False)
+        fingerprint=w.project.fingerprint();generation=w.generation
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'current'
+            with patch('nsl.gui.ViewExportDialog.exec',return_value=W.QDialog.DialogCode.Accepted),patch('nsl.gui.ViewExportDialog.figure_options',return_value=FigureOptions()),patch.object(W.QFileDialog,'getSaveFileName',return_value=(str(path),'SVG (*.svg)')),patch('nsl.gui.analyze',side_effect=AssertionError('A-D is not needed for this export')):
+                QTest.mouseClick(w.save_view_button,C.Qt.MouseButton.LeftButton);self.wait_jobs()
+            markup=path.with_suffix('.svg').read_text(encoding='utf-8');self.assertIn(source.name,markup)
+            for other in w.project.spectra:
+                if other is not source:self.assertNotIn(other.name,markup)
+        self.assertIsNone(w.result);self.assertEqual(w.generation,generation);self.assertEqual(w.project.fingerprint(),fingerprint)
+    def test_current_view_keeps_analytical_envelopes_residuals_and_roi_segments(self):
+        w=self.w;w.result=analyze(w.project);w.show_results();w.region.setCurrentText('Combined API');w.view.setCurrentIndex(w.view.findData('variability'))
+        w.draw();self.app.processEvents();scene=w.current_view_snapshot()
+        self.assertTrue(scene['bands']);self.assertTrue(scene['residual'])
+        fig=render_current_view(scene);self.assertEqual(len(fig.axes),2);self.assertTrue(fig.axes[0].collections)
+        self.assertEqual(len(fig.axes[1].lines),len(scene['residual']))
+        self.assertGreater(len(scene['lines']),2)  # disjoint API ranges remain separate paths
+    def test_current_view_does_not_export_hidden_spectra_as_a_fallback(self):
+        for s in self.w.project.spectra:s.visible=False
+        self.w.draw()
+        with self.assertRaises(ValueError):self.w.current_view_snapshot()
     def test_baseline_display_switches_are_independent_and_preserve_analysis(self):
         self.baseline_source(enabled=True);self.w.result=analyze(self.w.project);self.w.show_results()
         result=self.w.result;fingerprint=self.w.project.fingerprint();generation=self.w.generation

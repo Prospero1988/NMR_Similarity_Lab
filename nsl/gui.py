@@ -21,7 +21,7 @@ from .grid import runs
 from .storage import save_project,load_project,save_configuration
 from .batch import BASELINE_KEYS,copy_processing_options
 from .startup import application_settings,remember_project,startup_project
-from .figures import FigureOptions,render,figure_bytes,export_figure,batch_export
+from .figures import FigureOptions,render,figure_bytes,export_figure,batch_export,export_current_view
 from . import reports
 
 THEME='''
@@ -82,6 +82,27 @@ class FieldsDialog(W.QDialog):
         for key,c in self.fields.items():
             out[key]=c.currentData() if isinstance(c,W.QComboBox) else c.isChecked() if isinstance(c,W.QCheckBox) else c.value() if isinstance(c,W.QDoubleSpinBox) else c.text()
         return out
+
+class ViewExportDialog(W.QDialog):
+    def __init__(self,options,parent=None):
+        super().__init__(parent);self.setWindowTitle(tr('Save current spectrum view','Zapisz bieżący widok widm'));self.resize(470,430)
+        form=W.QFormLayout(self)
+        note=W.QLabel(tr('Visible curves, colours, offsets, overlays and current axis ranges are preserved. White publication background.',
+                            'Zachowane zostaną widoczne krzywe, kolory, rozsunięcia, nakładki i bieżące zakresy osi. Białe tło do dokumentacji.'))
+        note.setWordWrap(True);form.addRow(note);self.controls={}
+        for key,label,low,high in [('width_mm',tr('Width mm','Szerokość mm'),30,500),('height_mm',tr('Height mm','Wysokość mm'),30,500),
+                                  ('font_size',tr('Font size pt','Wielkość fontu pt'),4,36),('line_width',tr('Line width pt','Grubość linii pt'),.1,10)]:
+            control=spin(getattr(options,key),low,high,2);self.controls[key]=control;form.addRow(label,control)
+        self.dpi=W.QComboBox();self.dpi.addItems(['150','300','600','1200']);self.dpi.setCurrentText(str(options.dpi));form.addRow('DPI',self.dpi)
+        self.font=W.QFontComboBox();self.font.setCurrentFont(G.QFont(options.font_family));form.addRow(tr('Font','Font'),self.font)
+        for key,label in [('legend',tr('Legend','Legenda')),('intensity_axis',tr('Intensity axis','Oś intensywności')),('grid',tr('Grid','Siatka'))]:
+            control=W.QCheckBox(label);control.setChecked(getattr(options,key));self.controls[key]=control;form.addRow(control)
+        bar=W.QDialogButtonBox(W.QDialogButtonBox.StandardButton.Save|W.QDialogButtonBox.StandardButton.Cancel)
+        bar.accepted.connect(self.accept);bar.rejected.connect(self.reject);form.addRow(bar)
+    def figure_options(self):
+        values={key:control.isChecked() if isinstance(control,W.QCheckBox) else control.value() for key,control in self.controls.items()}
+        return FigureOptions(**values,dpi=int(self.dpi.currentText()),font_family=self.font.currentFont().family())
+
 
 class RangesEditor(W.QWidget):
     def __init__(self,ranges,parent=None):
@@ -178,16 +199,19 @@ class Window(W.QMainWindow):
         self.center=W.QTabWidget();middle.addWidget(self.center)
         overlay=W.QWidget();ov=W.QVBoxLayout(overlay);ov.setContentsMargins(3,3,3,3);row=W.QHBoxLayout();ov.addLayout(row)
         self.view=W.QComboBox()
-        for value,label in [('processed',tr('Processed spectra','Widma przetworzone')),('original',tr('Original / transformed','Oryginalne / przekształcone')),('individual',tr('Individual analysis spectra','Widma indywidualne analizy')),('means',tr('Group means','Średnie grup')),('stacked',tr('Stacked spectra','Widma rozsunięte')),('difference',tr('Difference y − x','Różnica y − x')),('absolute',tr('Absolute residual','Różnica bezwzględna')),('squared',tr('Squared residual','Kwadrat różnicy')),('variability',tr('Mean ± SD','Średnia ± SD')),('minmax',tr('Mean and min–max','Średnia i min–max'))]:self.view.addItem(label,value)
-        self.view.currentIndexChanged.connect(self.draw);row.addWidget(self.view)
+        for value,label in [('processed',tr('Processed spectra','Widma przetworzone')),('processed_stacked',tr('Processed spectra — stacked','Widma przetworzone — rozsunięte')),('original',tr('Original / transformed','Oryginalne / przekształcone')),('individual',tr('Individual analysis spectra','Widma indywidualne analizy')),('means',tr('Group means','Średnie grup')),('stacked',tr('Analysis spectra — stacked','Widma analizy — rozsunięte')),('difference',tr('Difference y − x','Różnica y − x')),('absolute',tr('Absolute residual','Różnica bezwzględna')),('squared',tr('Squared residual','Kwadrat różnicy')),('variability',tr('Mean ± SD','Średnia ± SD')),('minmax',tr('Mean and min–max','Średnia i min–max'))]:self.view.addItem(label,value)
+        self.view.currentIndexChanged.connect(self.view_changed);row.addWidget(self.view)
         self.mode=W.QComboBox();self.mode.addItems(['A','B','C','D']);self.mode.currentIndexChanged.connect(self.show_results);row.addWidget(self.mode)
         self.region=W.QComboBox();self.region.currentIndexChanged.connect(self.show_results);row.addWidget(self.region,1)
         self.full_button=button(tr('Full [F]','Całość [F]'),self.full_spectrum,row)
+        self.save_view_button=button(tr('Save current view…','Zapisz bieżący widok…'),self.save_current_view,row)
         tools_row=W.QHBoxLayout();ov.addLayout(tools_row)
         self.baseline_select=button(tr('Select baseline [B]','Zaznacz bazę [B]'),lambda checked:self.activate_plot_tool('baseline',checked),tools_row);self.baseline_select.setCheckable(True)
         self.reference_select=button(tr('Pick reference on spectrum','Wskaż odniesienie na widmie'),lambda checked:self.activate_plot_tool('reference',checked),tools_row);self.reference_select.setCheckable(True)
         tools_row.addWidget(W.QLabel(tr('Target ppm','Cel [ppm]')));self.reference_target=spin(0,-100,100);self.reference_target.setToolTip(tr('Set 0.000 ppm for a confirmed TSP signal, then click that signal.','Dla potwierdzonego sygnału TSP ustaw 0,000 ppm, a następnie kliknij ten sygnał.'));tools_row.addWidget(self.reference_target);tools_row.addStretch()
         display_row=W.QHBoxLayout();ov.addLayout(display_row);display_row.addWidget(W.QLabel(tr('Display:','Wyświetlanie:')))
+        self.show_roi_regions=W.QCheckBox(tr('ROI regions','Obszary ROI'));self.show_roi_regions.setChecked(self.settings.value('display/show_roi_regions',True,type=bool));display_row.addWidget(self.show_roi_regions)
+        self.show_roi_labels=W.QCheckBox(tr('ROI labels','Podpisy ROI'));self.show_roi_labels.setChecked(self.settings.value('display/show_roi_labels',True,type=bool));display_row.addWidget(self.show_roi_labels)
         self.show_baseline_regions=W.QCheckBox(tr('Show baseline masks','Pokaż obszary bazy'));self.show_baseline_regions.setStyleSheet('QCheckBox { color:#c084fc; }')
         self.show_baseline_regions.setChecked(self.settings.value('display/show_baseline_regions',False,type=bool))
         self.show_baseline_regions.setToolTip(tr('Show or hide purple masks only; the baseline correction remains applied.','Pokazuje lub ukrywa fioletowe maski; korekcja bazy pozostaje zastosowana.'));display_row.addWidget(self.show_baseline_regions)
@@ -195,6 +219,7 @@ class Window(W.QMainWindow):
         self.show_before_baseline.setChecked(self.settings.value('display/show_before_baseline',False,type=bool))
         self.show_before_baseline.setToolTip(tr('Overlay the selected spectrum before subtraction in the Processed spectra view.','Nakłada wybrane widmo przed odjęciem bazy w widoku Widma przetworzone.'));display_row.addWidget(self.show_before_baseline);display_row.addStretch()
         self.show_baseline_regions.toggled.connect(self.baseline_display_changed);self.show_before_baseline.toggled.connect(self.baseline_display_changed)
+        self.show_roi_regions.toggled.connect(self.baseline_display_changed);self.show_roi_labels.toggled.connect(self.baseline_display_changed)
         self.tool_hint=W.QLabel();self.tool_hint.setWordWrap(True);ov.addWidget(self.tool_hint)
         self.box=SpectrumBox();self.plot=pg.PlotWidget(viewBox=self.box,background='#0c1420');self.box.bind_selection_feedback(self.plot);self.plot.invertX(True);self.plot.setLabel('bottom','δ ¹H',units='ppm');self.plot.setLabel('left',tr('Intensity','Intensywność'));self.plot.showGrid(x=True,y=True,alpha=.12);self.plot.addLegend(offset=(10,10));ov.addWidget(self.plot,1)
         self.residual_plot=pg.PlotWidget(background='#0c1420');self.residual_plot.setMaximumHeight(145);self.residual_plot.setXLink(self.plot);self.residual_plot.invertX(True);self.residual_plot.setLabel('left','y − x');ov.addWidget(self.residual_plot);self.residual_plot.hide()
@@ -298,6 +323,8 @@ class Window(W.QMainWindow):
 
     def _export_panel(self):
         page=W.QWidget();f=W.QFormLayout(page);self.fig_controls={}
+        button(tr('Save current spectrum view…','Zapisz bieżący widok widm…'),self.save_current_view,f)
+        f.addRow(W.QLabel(tr('Analytical figure export A–D:','Eksport wykresów analitycznych A–D:')))
         self.fig_kind=W.QComboBox()
         for k in ('group_overlay','individual_overlay','stacked','difference','absolute_difference','squared_residual','variability','similarity_matrix','local_similarity','shifts','mode_comparison','multi_panel','pca','clustering'):self.fig_kind.addItem(k.replace('_',' '),k)
         f.addRow(tr('Figure type','Rodzaj wykresu'),self.fig_kind)
@@ -600,13 +627,24 @@ class Window(W.QMainWindow):
     def set_tool(self):
         previous=self.box.mode;self.box.mode=self.tool.currentData();self.box.hide_selection_preview()
         if self.box.mode=='baseline' and previous!='baseline':self.show_baseline_regions.setChecked(True)
+        if self.box.mode in ('roi','modify','split') and previous!=self.box.mode:self.show_roi_regions.setChecked(True)
         if self.box.mode in ('baseline','reference'):
             self.view.setCurrentIndex(self.view.findData('processed'))
         self.draw()
 
     def baseline_display_changed(self):
         self.settings.setValue('display/show_baseline_regions',self.show_baseline_regions.isChecked())
-        self.settings.setValue('display/show_before_baseline',self.show_before_baseline.isChecked());self.settings.sync()
+        self.settings.setValue('display/show_before_baseline',self.show_before_baseline.isChecked())
+        self.settings.setValue('display/show_roi_regions',self.show_roi_regions.isChecked());self.settings.setValue('display/show_roi_labels',self.show_roi_labels.isChecked());self.settings.sync()
+        self.draw()
+
+    def view_changed(self):
+        if hasattr(self,'display_offset') and self.view.currentData() in ('processed_stacked','stacked') and self.display_offset.value()==0:
+            visible=[s for s in self.project.spectra if s.visible]
+            data=self.active_data() if self.view.currentData()=='stacked' else None
+            arrays=[data['values'][s.id][data['mask']] if data is not None and s.id in data['values'] else s.arrays['processed'] for s in visible]
+            offset=max((float(np.ptp(a)) for a in arrays if len(a)),default=1.)*1.1
+            self.display_offset.blockSignals(True);self.display_offset.setValue(max(.01,offset));self.display_offset.blockSignals(False)
         self.draw()
 
     def sync_plot_tools(self):
@@ -794,15 +832,18 @@ class Window(W.QMainWindow):
         for seg in np.unique(segments[mask]):
             for index in runs(mask&(segments==seg)):
                 curve=self.plot.plot(x[index],y[index]+offset,pen=pg.mkPen(color,width=1.2,style=C.Qt.PenStyle.DashLine if dashed else C.Qt.PenStyle.SolidLine),name=label if first else None)
+                self._view_lines.append(dict(x=x[index],y=y[index]+offset,label=label if first else None,color=color.name(),alpha=color.alphaF(),dashed=dashed))
                 curve.setDownsampling(auto=True,method='peak');curve.setClipToView(True);first=False;curves.append(curve)
         return curves
     def draw(self,*_):
         if not hasattr(self,'plot'):return
         self.sync_plot_tools()
         self.plot.clear();self.reference_cursor=None;self.fid_plot.clear();self.residual_plot.clear();self.residual_plot.hide();self.box.split_regions={};view=self.view.currentData();s=self.selected_spectrum();data=self.active_data()
-        self.baseline_region_items=[];self.before_baseline_items=[]
-        self.show_before_baseline.setEnabled(bool(s and s.options['baseline_enabled'] and (data is None or view=='processed')))
-        if data is not None and view not in ('processed',):
+        self.baseline_region_items=[];self.before_baseline_items=[];self.roi_label_items=[]
+        self._view_lines=[];self._view_bands=[];self._view_regions=[];self._view_residual=[]
+        processed=view in ('processed','processed_stacked') or data is None
+        self.show_before_baseline.setEnabled(bool(s and s.options['baseline_enabled'] and processed))
+        if not processed:
             values=data['values'];mask=data['mask'];x=self.result.grid;segments=data['segments'];groups=[k for k in values if k.startswith('group:')]
             if self.result.reference in groups:groups=[self.result.reference]+[key for key in groups if key!=self.result.reference]
             pair=self.selected_pair if self.selected_pair and all(k in values for k in self.selected_pair) else tuple(groups[:2])
@@ -811,6 +852,7 @@ class Window(W.QMainWindow):
                 for seg in np.unique(segments[mask]):
                     for index in runs(mask&(segments==seg)):
                         curve=self.residual_plot.plot(x[index],residual[index],pen='#fba66b');curve.setDownsampling(auto=True,method='peak');curve.setClipToView(True)
+                        self._view_residual.append(dict(x=x[index],y=residual[index],color='#fba66b'))
                 self.residual_plot.show()
             ids=[k for k in values if ':' not in k] if view in ('individual','original','stacked') else groups
             hidden={s.id for s in self.project.spectra if not s.visible};ids=[k for k in ids if k not in hidden]
@@ -832,16 +874,20 @@ class Window(W.QMainWindow):
                         if low is not None:
                             for index in runs(mask):
                                 a=pg.PlotCurveItem(x[index],low[index]);b=pg.PlotCurveItem(x[index],high[index]);self.plot.addItem(a);self.plot.addItem(b);self.plot.addItem(pg.FillBetweenItem(a,b,brush=pg.mkBrush(G.QColor(color).red(),G.QColor(color).green(),G.QColor(color).blue(),35)))
+                                self._view_bands.append(dict(x=x[index],low=low[index],high=high[index],color=color))
         else:
+            offsets={}
             for source in self.project.spectra:
                 if self.box.mode in ('baseline','reference'):
                     if source is not s:continue
                 elif not source.visible:continue
-                self.plot_line(source.arrays['ppm'],source.arrays['processed'],source.name,source.color)
-            if s and s.diagnostics.get('baseline') is not None and not s.options['baseline_enabled']:
-                self.plot_line(s.arrays['ppm'],s.arrays['baseline'][0],'Baseline preview','#facc15')
-            if s and s.options['baseline_enabled'] and self.show_before_baseline.isChecked():
-                self.before_baseline_items=self.plot_line(s.arrays['ppm'],s.arrays['phased'][0].real,tr('Before baseline correction','Przed korekcją bazy'),'#8292a8',dashed=True)
+                offset=len(offsets)*self.display_offset.value() if view in ('processed_stacked','stacked') else 0.
+                offsets[source.id]=offset
+                self.plot_line(source.arrays['ppm'],source.arrays['processed'],source.name,source.color,offset=offset)
+            if s and s.id in offsets and s.diagnostics.get('baseline') is not None and not s.options['baseline_enabled']:
+                self.plot_line(s.arrays['ppm'],s.arrays['baseline'][0],tr('Baseline preview','Podgląd bazy'),'#facc15',offset=offsets[s.id])
+            if s and s.id in offsets and s.options['baseline_enabled'] and self.show_before_baseline.isChecked():
+                self.before_baseline_items=self.plot_line(s.arrays['ppm'],s.arrays['phased'][0].real,tr('Before baseline correction','Przed korekcją bazy'),'#8292a8',offset=offsets[s.id],dashed=True)
         if s:
             fid=s.arrays['fid'][0];t=np.arange(len(fid))/s.metadata['x_sweep_Hz'];self.fid_plot.plot(t,fid.real,pen='#67e8f9',name='Real');self.fid_plot.plot(t,fid.imag,pen='#fba66b',name='Imaginary')
             if self.show_baseline_regions.isChecked():
@@ -850,6 +896,7 @@ class Window(W.QMainWindow):
                     item.setZValue(-5);item.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
                     for line in item.lines:line.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
                     self.plot.addItem(item,ignoreBounds=True);self.baseline_region_items.append(item)
+                    self._view_regions.append(dict(low=low,high=high,color=G.QColor(*BASELINE_COLOR).name(),kind='baseline',visible=True,label=''))
         for r in self.project.rois:
             if not r.enabled:continue
             color=ROI_COLOR if r.kind=='analysis' else EXCLUSION_COLOR
@@ -860,7 +907,15 @@ class Window(W.QMainWindow):
                 for line in item.lines:line.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
             else:item.sigRegionChangeFinished.connect(lambda _,rid=r.id,it=item:self.roi_moved(rid,it))
             self.plot.addItem(item,ignoreBounds=True);self.box.split_regions[r.id]=item
-            pg.InfLineLabel(item.lines[0],text=r.name,position=.95,rotateAxis=(1,0),color='#9aaec6')
+            item.setVisible(self.show_roi_regions.isChecked())
+            if self.show_roi_labels.isChecked():
+                label_line=pg.InfiniteLine(pos=r.low,angle=90,movable=False,pen=pg.mkPen(None))
+                label_line.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton)
+                label=pg.InfLineLabel(label_line,text=r.name,position=.95,rotateAxis=(1,0),color='#9aaec6')
+                label.setAcceptedMouseButtons(C.Qt.MouseButton.NoButton);self.plot.addItem(label_line,ignoreBounds=True);self.roi_label_items.append(label_line)
+                item.lines[0].sigPositionChanged.connect(lambda line,dest=label_line:dest.setPos(line.value()))
+            self._view_regions.append(dict(low=r.low,high=r.high,color=G.QColor(*color).name(),kind=r.kind,
+                visible=self.show_roi_regions.isChecked(),label=r.name if self.show_roi_labels.isChecked() else ''))
         if self.box.mode=='reference' and s is not None:
             self.reference_cursor=pg.InfiniteLine(angle=90,movable=False,
                 pen=pg.mkPen('#67e8f9',width=1.5,style=C.Qt.PenStyle.DashLine),
@@ -887,6 +942,28 @@ class Window(W.QMainWindow):
         self.run_job(tr('Rendering diagnostics','Rysowanie diagnostyki'),lambda:figure_bytes(render(result,mode,region,kind,o,entities=ids,metric=metric,window_ppm=width),o),lambda blob:self.set_image(self.diag_image,blob))
     def set_image(self,label,blob):
         pix=G.QPixmap();pix.loadFromData(blob);label.setPixmap(pix.scaledToWidth(min(1100,max(600,self.center.width()-30)),C.Qt.TransformationMode.SmoothTransformation))
+    def current_view_snapshot(self):
+        if not self._view_lines:raise ValueError(tr('No visible spectral curves. Select spectra in the left panel.','Brak widocznych krzywych. Włącz widma w lewym panelu.'))
+        limits=self.box.viewRange()
+        return deepcopy(dict(lines=self._view_lines,bands=self._view_bands,regions=self._view_regions,residual=self._view_residual,
+            x_limits=list(limits[0]),y_limits=list(limits[1]),residual_limits=list(self.residual_plot.viewRange()[1])))
+    def save_current_view(self):
+        self.center.setCurrentIndex(0)
+        try:
+            scene=self.current_view_snapshot()
+            saved=self.settings.value('display/current_export_options','')
+            options=FigureOptions(**json.loads(saved)) if saved else FigureOptions(height_mm=125 if scene['residual'] else 95)
+            dialog=ViewExportDialog(options,self)
+            if dialog.exec()!=W.QDialog.DialogCode.Accepted:return
+            options=dialog.figure_options();options.validate()
+            path,selected=W.QFileDialog.getSaveFileName(self,tr('Save current spectrum view','Zapisz bieżący widok widm'),str(self.output_dir()/'current_view.png'),
+                'PNG (*.png);;TIFF (*.tiff);;SVG (*.svg);;PDF (*.pdf)')
+            if not path:return
+            if not Path(path).suffix:path+={ 'TIFF (*.tiff)':'.tiff','SVG (*.svg)':'.svg','PDF (*.pdf)':'.pdf' }.get(selected,'.png')
+            self.settings.setValue('display/current_export_options',json.dumps(asdict(options)));self.settings.sync()
+            self.run_job(tr('Saving current spectrum view','Zapisywanie bieżącego widoku widm'),lambda:export_current_view(path,scene,options),
+                         lambda p:self.log.appendPlainText(str(p)),guard=False)
+        except Exception as exc:self.error(exc)
     def figure_options(self):
         values={k:c.value() for k,c in self.fig_controls.items()};values.update(self.advanced_fig)
         values.update(dpi=int(self.dpi.currentText()),font_family=self.fig_font.currentFont().family(),legend=self.fig_legend.isChecked(),grid=self.fig_grid.isChecked(),transparent=self.fig_transparent.isChecked(),intensity_axis=self.fig_y.isChecked(),panel_label=self.fig_panel.text())
